@@ -1,0 +1,11 @@
+name: New MCP server
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: blender
+    command: npx
+    args:
+      - -y
+      - "@modelcontextprotocol/server-sse"
+      - "http://localhost:9876/sse"
+    env: {}
