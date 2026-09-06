@@ -24,9 +24,8 @@ final class ClassroomController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
         $academicYearId = $request->input('academic_year_id');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'name', 'code']);
 
         $classrooms = Classroom::query()
             ->with(['user', 'academicYear'])
@@ -238,12 +237,9 @@ final class ClassroomController extends ApiController
     public function mine(Request $request): JsonResponse
     {
         $perPage = $request->integer('per_page', 15);
-        $academicYearId = $request->input('academic_year_id');
-
-        if (! $academicYearId) {
-            $latestAcademicYear = AcademicYear::latest()->first();
-            $academicYearId = $latestAcademicYear?->id;
-        }
+        // Default: tahun akademik aktif (fallback konsisten, BUG-08).
+        // Filter eksplisit ?academic_year_id selalu menang.
+        $academicYearId = $this->resolveAcademicYearId($request);
 
         $classrooms = Classroom::query()
             ->mine()

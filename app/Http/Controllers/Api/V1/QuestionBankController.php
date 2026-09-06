@@ -26,8 +26,7 @@ final class QuestionBankController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'name']);
 
         $questionBanks = QuestionBank::query()
             ->forUser()
@@ -56,8 +55,7 @@ final class QuestionBankController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'name']);
 
         $questionBanks = QuestionBank::query()
             ->mine()
@@ -90,8 +88,7 @@ final class QuestionBankController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'name']);
 
         $questionBanks = QuestionBank::query()
             ->public()
@@ -451,8 +448,7 @@ final class QuestionBankController extends ApiController
         $state = $request->input('state');
         $userId = $request->input('user_id');
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'state']);
 
         $questionIds = $questionBank->questions()->pluck('questions.id');
 

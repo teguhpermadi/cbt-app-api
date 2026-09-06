@@ -23,9 +23,8 @@ final class SubjectController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
         $academicYearId = $request->input('academic_year_id');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'name', 'code', 'class_name']);
 
         $subjects = Subject::query()
             ->forUser()
@@ -238,12 +237,9 @@ final class SubjectController extends ApiController
     public function mine(Request $request): JsonResponse
     {
         $perPage = $request->integer('per_page', 15);
-        $academicYearId = $request->input('academic_year_id');
-
-        if (! $academicYearId) {
-            $latestAcademicYear = AcademicYear::latest()->first();
-            $academicYearId = $latestAcademicYear?->id;
-        }
+        // Default: tahun akademik aktif (fallback konsisten, BUG-08).
+        // Filter eksplisit ?academic_year_id selalu menang.
+        $academicYearId = $this->resolveAcademicYearId($request);
 
         $subjects = Subject::query()
             ->where('user_id', auth()->id())

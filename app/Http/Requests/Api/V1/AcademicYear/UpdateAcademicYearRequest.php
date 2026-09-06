@@ -25,6 +25,7 @@ class UpdateAcademicYearRequest extends FormRequest
             'year' => ['sometimes', 'string', 'max:20'],
             'semester' => ['sometimes', 'string', 'max:20'],
             'user_id' => ['sometimes', 'ulid', 'exists:users,id'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

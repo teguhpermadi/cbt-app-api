@@ -27,8 +27,7 @@ final class QuestionController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'type', 'difficulty', 'timer', 'score', 'order']);
 
         $questions = Question::query()
             ->with(['user', 'readingMaterial', 'tags'])

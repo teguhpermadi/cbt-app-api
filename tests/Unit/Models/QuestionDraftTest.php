@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 it('has correct connection', function () {
     $draft = new QuestionDraft();
-    expect($draft->getConnectionName())->toBe('mysql');
+    expect($draft->getConnectionName())->toBeNull()
+        ->and($draft->getConnection()->getName())->toBe(config('database.default'));
 });
 
 it('has correct collection name', function () {

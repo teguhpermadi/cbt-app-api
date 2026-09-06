@@ -27,10 +27,29 @@ use Illuminate\Support\Facades\DB;
 final class ExamCorrectionController extends ApiController
 {
     /**
+     * Determine if the authenticated user can manage correction for the given exam.
+     * Admins always pass. Teachers pass only when they own the exam.
+     */
+    private function canCorrect(Exam $exam, ?User $user = null): bool
+    {
+        $user = $user ?: Auth::user();
+
+        return $user !== null && (
+            $user->isAdmin()
+            || ($user->user_type === UserTypeEnum::TEACHER && $exam->user_id === $user->id)
+        );
+    }
+
+    /**
      * Get all sessions for a specific exam.
      */
-    public function index(Request $request, Exam $exam)
+        public function index(Request $request, Exam $exam)
     {
+        // Authorization: only owner teacher or admin can list correction sessions
+        if (! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to view correction data for this exam.', 403);
+        }
+
         $sessions = ExamSession::query()
             ->where('exam_id', $exam->id)
             ->with(['user', 'examResult'])
@@ -71,9 +90,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Get all answers for a specific session for correction.
      */
-    public function show(Request $request, Exam $exam, ExamSession $examSession)
+        public function show(Request $request, Exam $exam, ExamSession $examSession)
     {
         $user = Auth::user();
+
+        // Authorization: only owner teacher or admin can view correction details
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to view correction data for this exam.', 403);
+        }
 
         // Authorization check
         if ($user->user_type === UserTypeEnum::STUDENT) {
@@ -112,8 +136,13 @@ final class ExamCorrectionController extends ApiController
     /**
      * Get all student answers for a specific exam question.
      */
-    public function byQuestion(Exam $exam, ExamQuestion $examQuestion)
+        public function byQuestion(Exam $exam, ExamQuestion $examQuestion)
     {
+        // Authorization: only owner teacher or admin can view answers by question
+        if (! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to view correction data for this exam.', 403);
+        }
+
         // Ensure question belongs to exam
         if ($examQuestion->exam_id !== $exam->id) {
             abort(404, 'Question not found for this exam.');
@@ -138,8 +167,15 @@ final class ExamCorrectionController extends ApiController
     /**
      * Update score and notes for a specific answer.
      */
-    public function update(Request $request, ExamSession $examSession, ExamResultDetail $examResultDetail)
+        public function update(Request $request, ExamSession $examSession, ExamResultDetail $examResultDetail)
     {
+        $user = Auth::user();
+
+        // Authorization: ensure the session's exam belongs to the teacher (or admin)
+        if (! $this->canCorrect($examSession->exam, $user)) {
+            return $this->error('You do not have permission to update correction data for this exam.', 403);
+        }
+
         // Ensure detail belongs to session
         if ($examResultDetail->exam_session_id !== $examSession->id) {
             abort(404, 'Answer detail not found for this session.');
@@ -189,12 +225,17 @@ final class ExamCorrectionController extends ApiController
     /**
      * Update the student's answer for a specific question.
      */
-    public function updateAnswer(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail)
+        public function updateAnswer(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail)
     {
         $user = Auth::user();
 
         if ($user->user_type === UserTypeEnum::STUDENT) {
             return $this->error('You do not have permission to update student answers.', 403);
+        }
+
+        // Authorization: teacher must own the exam (admin bypasses)
+        if (! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to update correction data for this exam.', 403);
         }
 
         if ($examSession->exam_id !== $exam->id) {
@@ -235,6 +276,12 @@ final class ExamCorrectionController extends ApiController
      */
     public function answerHistory(Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to view correction data for this exam.', 403);
+        }
+
         if ($examSession->exam_id !== $exam->id) {
             abort(404, 'Session not found for this exam.');
         }
@@ -315,12 +362,17 @@ final class ExamCorrectionController extends ApiController
     /**
      * Restore student's answer to a specific version.
      */
-    public function restoreToVersion(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail, int $versionId)
+        public function restoreToVersion(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail, int $versionId)
     {
         $user = Auth::user();
 
         if ($user->user_type === UserTypeEnum::STUDENT) {
             return $this->error('You do not have permission to restore student answers.', 403);
+        }
+
+        // Authorization: teacher must own the exam (admin bypasses)
+        if (! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to update correction data for this exam.', 403);
         }
 
         if ($examSession->exam_id !== $exam->id) {
@@ -374,8 +426,15 @@ final class ExamCorrectionController extends ApiController
     /**
      * Reopen a finished exam session based on a detail ID.
      */
-    public function reopenByDetail(Request $request, ExamSession $examSession, ExamResultDetail $examResultDetail)
+        public function reopenByDetail(Request $request, ExamSession $examSession, ExamResultDetail $examResultDetail)
     {
+        $user = Auth::user();
+
+        // Authorization: teacher must own the exam (admin bypasses)
+        if (! $this->canCorrect($examSession->exam, $user)) {
+            return $this->error('You do not have permission to update correction data for this exam.', 403);
+        }
+
         // Ensure detail belongs to session
         if ($examResultDetail->exam_session_id !== $examSession->id) {
             abort(404, 'Answer detail not found for this session.');
@@ -421,8 +480,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Bulk update scores for multiple answers.
      */
-    public function bulkUpdate(Request $request, Exam $exam)
+        public function bulkUpdate(Request $request, Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to bulk-update correction data for this exam.', 403);
+        }
+
         $validated = $request->validate([
             'updates' => 'required|array',
             'updates.*.id' => 'required|exists:exam_result_details,id',
@@ -530,8 +595,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Finish correction, recalculate totals, and update status.
      */
-    public function finish(ExamSession $examSession)
+        public function finish(ExamSession $examSession)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($examSession->exam, $user)) {
+            return $this->error('You do not have permission to finish correction for this exam.', 403);
+        }
+
         DB::transaction(function () use ($examSession) {
             // Recalculate total score from details
             $totalScore = $examSession->examResultDetails()->sum('score_earned');
@@ -567,8 +638,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Recalculate all scores for a specific session.
      */
-    public function recalculate(ExamSession $examSession)
+        public function recalculate(ExamSession $examSession)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($examSession->exam, $user)) {
+            return $this->error('You do not have permission to recalculate scores for this exam.', 403);
+        }
+
         // Use the existing CalculateExamScoreJob to recalculate all scores
         \App\Jobs\CalculateExamScoreJob::dispatchSync($examSession, 'all');
 
@@ -581,8 +658,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Recalculate all scores for all sessions in an exam.
      */
-    public function recalculateAll(Exam $exam)
+        public function recalculateAll(Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to recalculate scores for this exam.', 403);
+        }
+
         $sessions = ExamSession::where('exam_id', $exam->id)->get();
 
         foreach ($sessions as $session) {
@@ -598,8 +681,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Telaah Soal (Item Analysis)
      */
-    public function itemAnalysis(Exam $exam)
+        public function itemAnalysis(Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to view item analysis for this exam.', 403);
+        }
+
         // Get all finished or corrected sessions for this exam
         $sessions = ExamSession::where('exam_id', $exam->id)
             ->where(function ($q) {
@@ -809,8 +898,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Delete a specific exam session.
      */
-    public function destroy(Exam $exam, ExamSession $examSession)
+        public function destroy(Exam $exam, ExamSession $examSession)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to delete this exam session.', 403);
+        }
+
         // Ensure session belongs to exam
         if ($examSession->exam_id !== $exam->id) {
             abort(404, 'Session not found for this exam.');
@@ -832,8 +927,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Trigger AI correction for student answers in an exam.
      */
-    public function aiCorrect(Request $request, Exam $exam)
+        public function aiCorrect(Request $request, Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to start AI correction for this exam.', 403);
+        }
+
         $validated = $request->validate([
             'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
             'exam_question_id' => 'nullable|string',
@@ -980,8 +1081,14 @@ final class ExamCorrectionController extends ApiController
      * Reset and re-correct all objective questions for an exam.
      * This does NOT affect essay, short_answer, math_input, arabic_response, javanese_response.
      */
-    public function resetObjectiveCorrection(Request $request, Exam $exam)
+        public function resetObjectiveCorrection(Request $request, Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to reset correction for this exam.', 403);
+        }
+
         $objectiveTypes = [
             QuestionTypeEnum::MULTIPLE_CHOICE->value,
             QuestionTypeEnum::TRUE_FALSE->value,
@@ -1027,8 +1134,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Get AI correction progress for an exam.
      */
-    public function correctionProgress(Exam $exam)
+        public function correctionProgress(Exam $exam)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to view correction data for this exam.', 403);
+        }
+
         $stats = AiCorrectionStat::where('exam_id', $exam->id)
             ->orderByDesc('created_at')
             ->get();
@@ -1168,8 +1281,14 @@ final class ExamCorrectionController extends ApiController
     /**
      * Check student answer integrity using AI (AI Detection).
      */
-    public function checkIntegrity(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail)
+        public function checkIntegrity(Request $request, Exam $exam, ExamSession $examSession, ExamResultDetail $examResultDetail)
     {
+        // Authorization: teacher must own the exam (admin bypasses)
+        $user = Auth::user();
+        if ($user->user_type === UserTypeEnum::TEACHER && ! $this->canCorrect($exam, $user)) {
+            return $this->error('You do not have permission to check integrity for this exam.', 403);
+        }
+
         if ($examSession->exam_id !== $exam->id) {
             abort(404, 'Session not found for this exam.');
         }

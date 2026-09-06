@@ -25,6 +25,9 @@ class BatchPreviewMathQuestionRequest extends FormRequest
             'requirements.*.number_type' => ['nullable', 'string', 'in:natural,whole,integer,rational,real'],
             'requirements.*.count' => ['required', 'integer', 'min:1', 'max:20'],
             'requirements.*.shape' => ['nullable', 'string'],
+            // Sama seperti Preview: dimension & type perlu lolos validasi
+            'requirements.*.dimension' => ['nullable', 'string', 'in:2D,3D'],
+            'requirements.*.type' => ['nullable', 'string', 'in:complementary,supplementary,vertical'],
             'requirements.*.with_story' => ['nullable', 'boolean'],
             'master_seed' => ['nullable', 'integer', 'min:0'],
         ];

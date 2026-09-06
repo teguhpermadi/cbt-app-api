@@ -174,7 +174,7 @@ describe('Question Bank Management', function () {
             'user_id' => $this->admin->id,
         ]);
 
-        $questions = Question::factory()->count(5)->create();
+        $questions = Question::factory()->count(15)->create();
         $bank->questions()->attach($questions->pluck('id'));
 
         $response = $this->getJson("/api/v1/question-banks/{$bank->id}");

@@ -115,6 +115,7 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
         Route::delete('{academicYear}/force-delete', [AcademicYearController::class, 'forceDelete'])->name('api.v1.academic-years.force-delete');
         Route::post('bulk-delete', [AcademicYearController::class, 'bulkDelete'])->name('api.v1.academic-years.bulk-delete');
         Route::post('bulk-update', [AcademicYearController::class, 'bulkUpdate'])->name('api.v1.academic-years.bulk-update');
+        Route::post('{academicYear}/set-active', [AcademicYearController::class, 'setActive'])->name('api.v1.academic-years.set-active');
     });
     Route::apiResource('academic-years', AcademicYearController::class)->names('api.v1.academic-years');
 

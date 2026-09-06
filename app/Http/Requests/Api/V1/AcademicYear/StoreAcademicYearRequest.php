@@ -25,6 +25,7 @@ class StoreAcademicYearRequest extends FormRequest
             'year' => ['required', 'string', 'max:20'],
             'semester' => ['required', 'string', 'max:20'],
             'user_id' => ['required', 'ulid', 'exists:users,id'],
+            'is_active' => ['nullable', 'boolean'],
         ];
     }
 }

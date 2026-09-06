@@ -9,9 +9,13 @@ use App\Http\Requests\Api\V1\AcademicYear\StoreAcademicYearRequest;
 use App\Http\Requests\Api\V1\AcademicYear\UpdateAcademicYearRequest;
 use App\Http\Resources\AcademicYearResource;
 use App\Models\AcademicYear;
+use App\Models\Classroom;
+use App\Models\Exam;
+use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 final class AcademicYearController extends ApiController
 {
@@ -22,8 +26,12 @@ final class AcademicYearController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+
+        // Whitelist untuk mencegah SQL injection melalui sort_by/order (BUG-10).
+        [$sortBy, $order] = $this->resolveSorting(
+            $request,
+            ['created_at', 'updated_at', 'year', 'semester', 'is_active']
+        );
 
         $academicYears = AcademicYear::query()
             ->with(['user'])
@@ -46,11 +54,38 @@ final class AcademicYearController extends ApiController
      */
     public function store(StoreAcademicYearRequest $request): JsonResponse
     {
-        $academicYear = AcademicYear::query()->create($request->validated());
+        $data = $request->validated();
+
+        // Hanya satu tahun yang boleh aktif. Jika is_active=true diminta,
+        // nonaktifkan semua tahun lain dulu.
+        if ($data['is_active'] ?? false) {
+            AcademicYear::query()->update(['is_active' => false]);
+        } elseif (! array_key_exists('is_active', $data)) {
+            // Tahun baru default tidak aktif; tidak menimpa preferensi lain.
+            $data['is_active'] = false;
+        }
+
+        $academicYear = AcademicYear::query()->create($data);
 
         return $this->created(
             new AcademicYearResource($academicYear->load(['user'])),
             'Academic year created successfully'
+        );
+    }
+
+    /**
+     * Set satu tahun akademik sebagai aktif (dan nonaktifkan yang lain).
+     */
+    public function setActive(AcademicYear $academicYear): JsonResponse
+    {
+        DB::transaction(function () use ($academicYear) {
+            AcademicYear::query()->where('id', '!=', $academicYear->id)->update(['is_active' => false]);
+            $academicYear->update(['is_active' => true]);
+        });
+
+        return $this->success(
+            new AcademicYearResource($academicYear->load(['user'])),
+            'Academic year set as active successfully'
         );
     }
 
@@ -87,7 +122,14 @@ final class AcademicYearController extends ApiController
             return $this->notFound('Academic year not found');
         }
 
-        $academicYear->update($request->validated());
+        $data = $request->validated();
+
+        // Jika update menandai aktif, nonaktifkan yang lain dulu
+        if ($data['is_active'] ?? false) {
+            AcademicYear::query()->where('id', '!=', $id)->update(['is_active' => false]);
+        }
+
+        $academicYear->update($data);
 
         return $this->success(
             new AcademicYearResource($academicYear->load(['user'])),
@@ -167,6 +209,20 @@ final class AcademicYearController extends ApiController
             return $this->notFound('Academic year not found');
         }
 
+        // Guard (BUG-09): cegah penghapusan permanen tahun yang masih
+        // dipakai data lain (FK cascade dapat ikut menghapus data tersebut).
+        $inUse = Classroom::where('academic_year_id', $academicYear->id)->exists()
+            || Subject::where('academic_year_id', $academicYear->id)->exists()
+            || Exam::where('academic_year_id', $academicYear->id)->exists()
+            || DB::table('classroom_users')->where('academic_year_id', $academicYear->id)->exists();
+
+        if ($inUse) {
+            return $this->error(
+                'Academic year is still referenced by classrooms, subjects, or exams and cannot be permanently deleted',
+                Response::HTTP_CONFLICT
+            );
+        }
+
         $academicYear->forceDelete();
 
         return $this->success(
@@ -185,6 +241,20 @@ final class AcademicYearController extends ApiController
         $query = AcademicYear::whereIn('id', $ids);
 
         if ($force) {
+            // Guard (BUG-09): tolak force-delete massal jika ada tahun yang
+            // masih direferensikan data lain.
+            $inUse = Classroom::whereIn('academic_year_id', $ids)->exists()
+                || Subject::whereIn('academic_year_id', $ids)->exists()
+                || Exam::whereIn('academic_year_id', $ids)->exists()
+                || DB::table('classroom_users')->whereIn('academic_year_id', $ids)->exists();
+
+            if ($inUse) {
+                return $this->error(
+                    'One or more academic years are still referenced by classrooms, subjects, or exams and cannot be permanently deleted',
+                    Response::HTTP_CONFLICT
+                );
+            }
+
             $query->withTrashed()->forceDelete();
             $message = 'Academic years permanently deleted';
         } else {

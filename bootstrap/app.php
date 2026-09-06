@@ -25,5 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // BUG-11: Semua exception untuk rute API harus dirender sebagai JSON,
+        // bukan halaman HTML. Tanpa ini, error (mis. ValidationException dari
+        // route yang tidak memakai FormRequest) dikembalikan sebagai HTML dan
+        // mematahkan klien API yang mengharapkan JSON.
+        $exceptions->shouldRenderJsonWhen(fn (Illuminate\Http\Request $request): bool => $request->is('api/*') || $request->expectsJson());
     })->create();

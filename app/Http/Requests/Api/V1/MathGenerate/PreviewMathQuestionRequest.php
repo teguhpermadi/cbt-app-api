@@ -29,6 +29,10 @@ class PreviewMathQuestionRequest extends FormRequest
             'distractor_count' => ['nullable', 'integer', 'min:2', 'max:4'],
             'operand_count' => ['nullable', 'integer', 'min:2', 'max:6'],
             'shape' => ['nullable', 'string'],
+            // Kontrak Math Engine: dimension (geometry) & type (angles) sebelumnya
+            // tidak tervalidasi sehingga selalu jatuh ke default '3D'/'complementary'.
+            'dimension' => ['nullable', 'string', 'in:2D,3D'],
+            'type' => ['nullable', 'string', 'in:complementary,supplementary,vertical'],
             'theme' => ['nullable', 'string', 'max:100'],
             'score' => ['nullable', 'integer', 'min:1', 'max:5'],
             'timer' => ['nullable', 'integer', 'min:5', 'max:900'],

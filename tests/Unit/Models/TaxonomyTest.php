@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 it('has correct connection', function () {
     $taxonomy = new Taxonomy();
-    expect($taxonomy->getConnectionName())->toBe('mysql');
+    expect($taxonomy->getConnectionName())->toBeNull()
+        ->and($taxonomy->getConnection()->getName())->toBe(config('database.default'));
 });
 
 it('has correct collection name', function () {

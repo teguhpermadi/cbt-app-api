@@ -191,13 +191,14 @@ final class ExamController extends ApiController
 
         // 4. Create Session & Snapshot Questions
         try {
-            return DB::transaction(function () use ($exam, $user, $now, $attemptsCount) {
+            return DB::transaction(function () use ($exam, $user, $now, $attemptsCount, $request) {
                 // Create Session
                 $session = ExamSession::create([
                     'exam_id' => $exam->id,
                     'user_id' => $user->id,
                     'attempt_number' => $attemptsCount + 1,
                     'start_time' => $now,
+                    'ip_address' => $request->ip(),
                     'is_finished' => false,
                     'total_max_score' => 0, // Will be calculated
                     'total_score' => 0,
@@ -601,6 +602,9 @@ final class ExamController extends ApiController
             $session->update([
                 'finish_time' => now(),
                 'is_finished' => true,
+                'duration_taken' => $session->start_time
+                    ? abs(now()->diffInSeconds($session->start_time))
+                    : null,
                 'total_score' => $tempScore, // Temporary, will be recalculated by Job
             ]);
 

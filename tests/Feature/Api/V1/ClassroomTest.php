@@ -209,4 +209,39 @@ describe('My Classrooms', function () {
         $response->assertStatus(200)
             ->assertJsonCount(0, 'data.data');
     });
+
+    it('falls back to the active academic year when no filter is given', function () {
+        $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+        $activeAy = AcademicYear::factory()->create(['is_active' => true]);
+        // Dibuat setelah tahun aktif: fallback lama (latest()) akan salah memilih ini.
+        $oldAy = AcademicYear::factory()->create(['year' => '2019/2020', 'is_active' => false]);
+
+        $activeClassroom = Classroom::factory()->create(['user_id' => $teacher->id, 'academic_year_id' => $activeAy->id]);
+        Classroom::factory()->create(['user_id' => $teacher->id, 'academic_year_id' => $oldAy->id]);
+
+        $this->actingAs($teacher, 'sanctum');
+
+        $response = $this->getJson('/api/v1/classrooms/mine');
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data.data');
+        $this->assertEquals($activeClassroom->id, $response->json('data.data.0.id'));
+    });
+
+    it('respects explicit academic_year_id filter on mine', function () {
+        $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+        $activeAy = AcademicYear::factory()->create(['is_active' => true]);
+        $oldAy = AcademicYear::factory()->create(['year' => '2019/2020', 'is_active' => false]);
+
+        Classroom::factory()->create(['user_id' => $teacher->id, 'academic_year_id' => $activeAy->id]);
+        $oldClassroom = Classroom::factory()->create(['user_id' => $teacher->id, 'academic_year_id' => $oldAy->id]);
+
+        $this->actingAs($teacher, 'sanctum');
+
+        $response = $this->getJson("/api/v1/classrooms/mine?academic_year_id={$oldAy->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data.data');
+        $this->assertEquals($oldClassroom->id, $response->json('data.data.0.id'));
+    });
 });

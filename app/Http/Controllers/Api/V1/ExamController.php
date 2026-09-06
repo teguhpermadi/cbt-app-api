@@ -33,9 +33,8 @@ final class ExamController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
         $academicYearId = $request->input('academic_year_id');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'title']);
 
         $exams = Exam::query()
             ->forUser()

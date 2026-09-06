@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Learning;
 
+use App\Enums\LearningContentTypeEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

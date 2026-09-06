@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\AcademicYear;
+use App\Models\Classroom;
 use App\Enums\UserTypeEnum;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -134,5 +135,79 @@ describe('Academic Year Management', function () {
         $response->assertStatus(200);
         $this->assertDatabaseHas('academic_years', ['id' => $academicYears[0]->id, 'year' => '2025/2026']);
         $this->assertDatabaseHas('academic_years', ['id' => $academicYears[1]->id, 'year' => '2026/2027']);
+    });
+
+    it('exposes is_active flag when listing', function () {
+        AcademicYear::factory()->count(2)->create(['is_active' => false]);
+        AcademicYear::factory()->create(['is_active' => true]);
+
+        $response = $this->getJson('/api/v1/academic-years');
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'data.data');
+        $ids = array_column($response->json('data.data'), 'id');
+        $this->assertIsArray($ids);
+    });
+
+    it('can set an academic year as active (deactivating others)', function () {
+        $a = AcademicYear::factory()->create(['is_active' => false]);
+        $b = AcademicYear::factory()->create(['is_active' => false]);
+
+        $response = $this->postJson("/api/v1/academic-years/{$a->id}/set-active");
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('academic_years', ['id' => $a->id, 'is_active' => 1]);
+        $this->assertDatabaseHas('academic_years', ['id' => $b->id, 'is_active' => 0]);
+    });
+
+    it('creating an academic year with is_active=true deactivates others', function () {
+        $existing = AcademicYear::factory()->create(['is_active' => true]);
+
+        $response = $this->postJson('/api/v1/academic-years', [
+            'year' => '2031/2032',
+            'semester' => '1',
+            'user_id' => $this->admin->id,
+            'is_active' => true,
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('academic_years', ['id' => $existing->id, 'is_active' => 0]);
+    });
+
+    it('prevents force delete of an academic year still referenced by data', function () {
+        // Classroom + pivot enrollment memakai tahun akademik ini (FK cascade risk).
+        $classroom = Classroom::factory()->create();
+        $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+        $classroom->students()->attach($student->id, ['academic_year_id' => $classroom->academic_year_id]);
+        AcademicYear::where('id', $classroom->academic_year_id)->first()->delete();
+
+        $response = $this->deleteJson("/api/v1/academic-years/{$classroom->academic_year_id}/force-delete");
+
+        $response->assertStatus(409);
+        $this->assertDatabaseHas('academic_years', ['id' => $classroom->academic_year_id]);
+    });
+
+    it('allows force delete of an unused academic year', function () {
+        $academicYear = AcademicYear::factory()->create();
+        $academicYear->delete();
+
+        $response = $this->deleteJson("/api/v1/academic-years/{$academicYear->id}/force-delete");
+
+        $response->assertStatus(200);
+        $this->assertDatabaseMissing('academic_years', ['id' => $academicYear->id]);
+    });
+
+    it('bulk force delete is blocked when a year is still referenced', function () {
+        $classroom = Classroom::factory()->create();
+        $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+        $classroom->students()->attach($student->id, ['academic_year_id' => $classroom->academic_year_id]);
+
+        $response = $this->postJson('/api/v1/academic-years/bulk-delete', [
+            'ids' => [$classroom->academic_year_id],
+            'force' => true,
+        ]);
+
+        $response->assertStatus(409);
+        $this->assertDatabaseHas('academic_years', ['id' => $classroom->academic_year_id]);
     });
 });

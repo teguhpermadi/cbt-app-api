@@ -68,9 +68,19 @@ final class LearningLesson extends Model implements HasMedia
             ->useDisk('public');
     }
 
-    public function getContentDataAttribute(?array $value): array
+        public function getContentDataAttribute($value): array
     {
-        return $value ?? [];
+        if (is_array($value)) {
+            return $value;
+        }
+
+        if ($value === null) {
+            return [];
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     public function getHtmlContentAttribute(): ?string

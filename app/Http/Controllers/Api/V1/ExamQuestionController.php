@@ -25,8 +25,7 @@ final class ExamQuestionController extends ApiController
     {
         $perPage = $request->integer('per_page', 15);
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'question_number', 'question_type', 'difficulty_level', 'score_value']);
 
         $examQuestions = ExamQuestion::query()
             ->with(['exam', 'originalQuestion'])

@@ -14,7 +14,7 @@ use App\Enums\UserTypeEnum;
 
 test('teacher can fetch exam session details for correction', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
         'exam_id' => $exam->id,
@@ -26,37 +26,74 @@ test('teacher can fetch exam session details for correction', function () {
         'exam_question_id' => $question->id,
     ]);
 
-
-
     $response = $this->actingAs($teacher)
         ->getJson(route('api.v1.exams.correction.show', [$exam->id, $session->id]));
 
     $response->assertOk()
         ->assertJsonStructure([
-            'session' => [
-                'id',
-                'student' => [
+            'data' => [
+                'session' => [
                     'id',
-                    'name',
-                    'email',
+                    'student' => [
+                        'id',
+                        'name',
+                        'email',
+                    ],
                 ],
-            ],
-            'answers' => [
-                '*' => [
-                    'id',
-                    'question_content',
-                    'student_answer',
-                    'score_earned',
+                'answers' => [
+                    '*' => [
+                        'id',
+                        'question_content',
+                        'student_answer',
+                        'score_earned',
+                    ]
                 ]
             ]
         ]);
+});
+
+test('non-owner teacher CANNOT fetch another teachers exam session', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $otherTeacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $otherTeacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+
+    $response = $this->actingAs($teacher)
+        ->getJson(route('api.v1.exams.correction.show', [$exam->id, $session->id]));
+
+    $response->assertStatus(403);
+});
+
+test('admin CAN fetch any exam session details', function () {
+    $admin = User::factory()->create(['user_type' => UserTypeEnum::ADMIN]);
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $question = ExamQuestion::factory()->create(['exam_id' => $exam->id]);
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $question->id,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->getJson(route('api.v1.exams.correction.show', [$exam->id, $session->id]));
+
+    $response->assertOk();
 });
 
 test('AI correction can include already corrected answers when requested', function () {
     Bus::fake();
 
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $secondStudent = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
@@ -100,7 +137,7 @@ test('AI correction can include already corrected answers when requested', funct
 
 test('teacher can update student answer score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
         'exam_id' => $exam->id,
@@ -131,7 +168,7 @@ test('teacher can update student answer score', function () {
 
 test('score cannot exceed max score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
         'exam_id' => $exam->id,
@@ -157,7 +194,7 @@ test('score cannot exceed max score', function () {
 
 test('finish correction recalculates total score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
         'exam_id' => $exam->id,
@@ -192,29 +229,31 @@ test('finish correction recalculates total score', function () {
 
 test('teacher can fetch list of exam sessions', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create();
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
     $student1 = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $student2 = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
 
     ExamSession::factory()->create(['exam_id' => $exam->id, 'user_id' => $student1->id]);
     ExamSession::factory()->create(['exam_id' => $exam->id, 'user_id' => $student2->id]);
 
-    // Create another session for a different exam (should not be listed)
-    ExamSession::factory()->create(['user_id' => $student1->id]);
+            // Create another session for a DIFFERENT exam (should not be listed)
+    ExamSession::factory()->create();
 
     $response = $this->actingAs($teacher)
         ->getJson(route('api.v1.exams.correction.index', [$exam->id]));
 
     $response->assertOk()
-        ->assertJsonCount(2, 'data')
+        ->assertJsonCount(2, 'data.sessions')
         ->assertJsonStructure([
             'data' => [
-                '*' => [
-                    'id',
-                    'student' => ['id', 'name'],
-                    'total_score',
-                    'is_finished',
-                    'is_corrected',
+                'sessions' => [
+                    '*' => [
+                        'id',
+                        'student' => ['id', 'name'],
+                        'total_score',
+                        'is_finished',
+                        'is_corrected',
+                    ]
                 ]
             ]
         ]);

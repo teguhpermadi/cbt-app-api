@@ -18,11 +18,24 @@ class AcademicYear extends Model
         'year',
         'semester',
         'user_id',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Scope: hanya tahun akademik yang aktif.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
     }
 
     public function subjects()
@@ -33,7 +46,7 @@ class AcademicYear extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['year', 'semester'])
+            ->logOnly(['year', 'semester', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->setDescriptionForEvent(fn(string $eventName) => "AcademicYear has been {$eventName}");

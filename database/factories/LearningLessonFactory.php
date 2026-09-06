@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\LearningContentTypeEnum;
 use App\Models\LearningLesson;
 use App\Models\LearningUnit;
 use App\Models\QuestionBank;

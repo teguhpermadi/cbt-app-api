@@ -27,8 +27,7 @@ final class QuestionSuggestionController extends ApiController
         $state = $request->input('state');
         $questionId = $request->input('question_id');
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'state']);
 
         $query = QuestionSuggestion::query()
             ->with(['user', 'question.options', 'question.readingMaterial', 'question.tags', 'question.questionBanks', 'question.media']);
@@ -65,8 +64,7 @@ final class QuestionSuggestionController extends ApiController
         $state = $request->input('state');
         $questionId = $request->input('question_id');
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'created_at');
-        $order = $request->string('order', 'desc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['created_at', 'updated_at', 'state']);
 
         $query = QuestionSuggestion::query()
             ->where('user_id', Auth::id())

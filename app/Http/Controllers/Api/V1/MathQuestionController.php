@@ -238,6 +238,14 @@ final class MathQuestionController extends ApiController
      */
     private function buildPayload(array $data): array
     {
+        // Engine tidak mengenal 'rational' (registry NumberType engine:
+        // natural/whole/integer/prime/composite/decimal/fraction/mixed_fraction/real).
+        // Kontrak publik memakai 'rational' → dipetakan ke 'fraction'.
+        $numberType = $data['number_type'] ?? 'natural';
+        if ($numberType === 'rational') {
+            $numberType = 'fraction';
+        }
+
         $payload = [
             'seed' => $data['seed'] ?? random_int(1, 999999999),
             'level' => $data['level'],
@@ -251,7 +259,7 @@ final class MathQuestionController extends ApiController
         switch ($domain) {
             case 'arithmetic':
                 $payload['operation'] = $data['operation'] ?? 'addition';
-                $payload['number_type'] = $data['number_type'] ?? 'natural';
+                $payload['number_type'] = $numberType;
                 $payload['operand_count'] = $data['operand_count'] ?? 2;
                 break;
 

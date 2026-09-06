@@ -1,0 +1,504 @@
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                                                               0.02s  
+
+   PASS  Tests\Unit\Models\QuestionDraftTest
+  ✓ it has correct connection                                                                                       0.67s  
+  ✓ it has correct collection name                                                                                  0.07s  
+  ✓ it has fillable attributes                                                                                      0.08s  
+  ✓ it casts options to array                                                                                       0.06s  
+  ✓ it casts status to string                                                                                       0.06s  
+  ✓ it has correct status constants                                                                                 0.05s  
+  ✓ scopes → it pending scope returns builder                                                                       0.07s  
+  ✓ scopes → it approved scope returns builder                                                                      0.06s  
+  ✓ scopes → it rejected scope returns builder                                                                      0.07s  
+  ✓ scopes → it byUser scope returns builder                                                                        0.07s  
+  ✓ scopes → it byCurriculum scope returns builder                                                                  0.06s  
+  ✓ scopes → it bySubject scope returns builder                                                                     0.05s  
+  ✓ scopes → it byType scope returns builder                                                                        0.05s  
+  ✓ helper methods → it isPending returns true for pending status                                                   0.05s  
+  ✓ helper methods → it isPending returns false for non-pending status                                              0.10s  
+  ✓ helper methods → it isApproved returns true for approved status                                                 0.12s  
+  ✓ helper methods → it isApproved returns false for non-approved status                                            0.15s  
+  ✓ helper methods → it isRejected returns true for rejected status                                                 0.07s  
+  ✓ helper methods → it isRejected returns false for non-rejected status                                            0.05s  
+  ✓ getCorrectAnswer → it returns correct answer for multiple choice                                                0.05s  
+  ✓ getCorrectAnswer → it returns correct answers for multiple selection                                            0.05s  
+  ✓ getCorrectAnswer → it returns correct answer for short answer                                                   0.06s  
+  ✓ getTypeLabel → it returns correct label for multiple_choice                                                     0.12s  
+  ✓ getTypeLabel → it returns correct label for true_false                                                          0.11s  
+  ✓ getTypeLabel → it returns correct label for essay                                                               0.10s  
+  ✓ getTypeLabel → it returns original value for unknown type                                                       0.13s  
+  ✓ getDifficultyLabel → it returns correct label for easy                                                          0.13s  
+  ✓ getDifficultyLabel → it returns correct label for medium                                                        0.09s  
+  ✓ getDifficultyLabel → it returns correct label for hard                                                          0.06s  
+  ✓ getDifficultyLabel → it returns original value for unknown difficulty                                           0.06s  
+
+   PASS  Tests\Unit\Models\ReadingMaterialTest
+  ✓ it belongs to a user                                                                                            1.34s  
+  ✓ it has many questions                                                                                           1.97s  
+  ✓ it can be soft deleted                                                                                          0.12s  
+
+   PASS  Tests\Unit\Models\TaxonomyTest
+  ✓ it has correct connection                                                                                       0.10s  
+  ✓ it has correct collection name                                                                                  0.10s  
+  ✓ it has fillable attributes                                                                                      0.11s  
+  ✓ it casts subcategories to array                                                                                 0.11s  
+  ✓ it casts verbs to array                                                                                         0.10s  
+  ✓ it casts order to integer                                                                                       0.09s  
+  ✓ it casts is_active to boolean                                                                                   0.12s  
+  ✓ it validates anderson krathwohl cognitive process structure                                                     0.09s  
+  ✓ it validates bloom taxonomy structure                                                                           0.10s  
+  ✓ it validates solo taxonomy structure                                                                            0.10s  
+  ✓ it handles empty subcategories and verbs                                                                        0.10s  
+  ✓ Taxonomy Scopes → it active scope returns builder                                                               0.11s  
+  ✓ Taxonomy Scopes → it byType scope returns builder                                                               0.10s  
+  ✓ Taxonomy Scopes → it ordered scope returns builder                                                              0.11s  
+  ✓ Taxonomy Scopes → it byCode scope returns builder                                                               0.10s  
+  ✓ Taxonomy Scopes → it cognitiveProcess scope returns builder                                                     0.12s  
+  ✓ Taxonomy Scopes → it knowledge scope returns builder                                                            0.10s  
+  ✓ Taxonomy Scopes → it level scope returns builder                                                                0.10s  
+
+   PASS  Tests\Unit\SequenceScoringLogicTest
+  ✓ sequence partial scoring perfect match                                                                          0.04s  
+  ✓ sequence partial scoring half correct
+  ✓ sequence partial scoring two of four correct
+  ✓ sequence partial scoring none correct
+  ✓ sequence partial scoring three of four
+  ✓ sequence partial scoring one of four
+  ✓ sequence partial scoring empty key
+  ✓ multiple selection partial scoring
+  ✓ multiple selection with wrong selection
+
+   PASS  Tests\Unit\Services\QuestionGeneratorContextServiceTest
+  ✓ it returns all question types                                                                                   0.14s  
+  ✓ it includes multiple_choice type                                                                                0.10s  
+  ✓ it includes correct label for each type                                                                         0.10s  
+  ✓ it formats curriculum context correctly                                                                         0.11s  
+  ✓ it formats subject context correctly                                                                            0.10s  
+  ✓ it formats learning outcomes correctly                                                                          0.12s  
+  ✓ it formats taxonomy context correctly                                                                           0.09s  
+  ✓ it formats question types in prompt                                                                             0.11s  
+  ✓ it handles missing curriculum gracefully                                                                        0.10s  
+  ✓ it combines all context sections                                                                                0.10s  
+
+   PASS  Tests\Feature\Api\V1\AcademicYearTest
+  ✓ Academic Year Management → it can list academic years                                                           0.37s  
+  ✓ Academic Year Management → it can show an academic year                                                         0.13s  
+  ✓ Academic Year Management → it can create an academic year                                                       0.23s  
+  ✓ Academic Year Management → it can update an academic year                                                       0.14s  
+  ✓ Academic Year Management → it can soft-delete an academic year                                                  0.10s  
+  ✓ Academic Year Management → it can list trashed academic years                                                   0.10s  
+  ✓ Academic Year Management → it can restore an academic year                                                      0.15s  
+  ✓ Academic Year Management → it can force delete an academic year                                                 0.14s  
+  ✓ Academic Year Management → it can bulk delete academic years                                                    0.15s  
+  ✓ Academic Year Management → it can bulk update academic years                                                    0.16s  
+  ✓ Academic Year Management → it exposes is_active flag when listing                                               0.14s  
+  ✓ Academic Year Management → it can set an academic year as active (deactivating others)                          0.25s  
+  ✓ Academic Year Management → it creating an academic year with is_active=true deactivates others                  0.14s  
+  ✓ Academic Year Management → it prevents force delete of an academic year still referenced by data                0.14s  
+  ✓ Academic Year Management → it allows force delete of an unused academic year                                    0.14s  
+  ✓ Academic Year Management → it bulk force delete is blocked when a year is still referenced                      0.12s  
+
+   PASS  Tests\Feature\Api\V1\ActivityLogTest
+  ✓ can list activity logs                                                                                          0.16s  
+  ✓ can distinguish mine vs others                                                                                  0.12s  
+
+   PASS  Tests\Feature\Api\V1\AuthTest
+  ✓ Registration → it registers a new user successfully                                                             3.56s  
+  ✓ Registration → it fails registration with invalid data                                                          0.11s  
+  ✓ Registration → it fails registration with duplicate email                                                       0.14s  
+  ✓ Login → it logs in with valid credentials                                                                       0.16s  
+  ✓ Login → it logs in with username                                                                                0.11s  
+  ✓ Login → it fails login with invalid credentials                                                                 0.14s  
+  ✓ Login → it fails login with non-existent user                                                                   0.11s  
+  ✓ Login → it logs in with admin credentials                                                                       0.12s  
+  ✓ Logout → it logs out authenticated user                                                                         0.13s  
+  ✓ Logout → it fails logout without authentication                                                                 0.12s  
+  ✓ Me → it returns authenticated user data                                                                         0.12s  
+  ✓ Me → it fails without authentication                                                                            0.11s  
+
+   PASS  Tests\Feature\Api\V1\ClassroomTest
+  ✓ Classroom Management → it can list classrooms                                                                   0.18s  
+  ✓ Classroom Management → it can show a classroom                                                                  0.13s  
+  ✓ Classroom Management → it can create a classroom                                                                0.14s  
+  ✓ Classroom Management → it can update a classroom                                                                0.18s  
+  ✓ Classroom Management → it can soft-delete a classroom                                                           0.13s  
+  ✓ Classroom Management → it can list trashed classrooms                                                           0.15s  
+  ✓ Classroom Management → it can restore a classroom                                                               0.14s  
+  ✓ Classroom Management → it can force delete a classroom                                                          0.13s  
+  ✓ Classroom Management → it can bulk delete classrooms                                                            0.21s  
+  ✓ Classroom Management → it can bulk update classrooms                                                            0.17s  
+  ✓ Classroom Management → it can sync students to a classroom                                                      0.17s  
+  ✓ My Classrooms → it can list classrooms managed by the teacher                                                   0.18s  
+  ✓ My Classrooms → it can list classrooms where the student is enrolled                                            0.19s  
+  ✓ My Classrooms → it returns empty list if user is not associated with any classroom                              0.16s  
+  ✓ My Classrooms → it falls back to the active academic year when no filter is given                               0.15s  
+  ✓ My Classrooms → it respects explicit academic_year_id filter on mine                                            0.16s  
+
+   PASS  Tests\Feature\Api\V1\EmailVerificationTest
+  ✓ Email Verification → it verifies email successfully with valid link                                             0.17s  
+  ✓ Email Verification → it returns success if email is already verified                                            0.12s  
+  ✓ Email Verification → it fails verification without authentication                                               0.11s  
+  ✓ Email Verification → it fails verification with invalid signature                                               0.13s  
+  ✓ Resend Verification Email → it resends verification email successfully                                          0.21s  
+  ✓ Resend Verification Email → it fails to resend if email is already verified                                     0.13s  
+  ✓ Resend Verification Email → it fails with invalid email                                                         0.13s  
+  ✓ Resend Verification Email → it requires authentication                                                          0.15s  
+  ✓ Resend Verification Email → it respects rate limiting                                                           0.37s  
+
+   PASS  Tests\Feature\Api\V1\ExamCorrectionTest
+  ✓ teacher can fetch exam session details for correction                                                           0.46s  
+  ✓ non-owner teacher CANNOT fetch another teachers exam session                                                    0.18s  
+  ✓ admin CAN fetch any exam session details                                                                        0.48s  
+  ✓ AI correction can include already corrected answers when requested                                              0.48s  
+  ✓ teacher can update student answer score                                                                         0.37s  
+  ✓ score cannot exceed max score                                                                                   0.33s  
+  ✓ finish correction recalculates total score                                                                      0.70s  
+  ✓ teacher can fetch list of exam sessions                                                                         0.26s  
+
+   PASS  Tests\Feature\Api\V1\ExamLiveScoreTest
+  ✓ Exam Live Score & Monitoring → it can retrieve live score data                                                  0.26s  
+  ✓ Exam Live Score & Monitoring → it can reset exam for a student                                                  0.24s  
+  ✓ Exam Live Score & Monitoring → it can add extra time for a student only when the exam uses strict timer         0.28s  
+  ✓ Exam Live Score & Monitoring → it rejects extra time for exams configured with a flexible timer                 0.19s  
+  ✓ Exam Live Score & Monitoring → it does not expose countdown data for exams configured with a flexible timer     0.19s  
+  ✓ Exam Live Score & Monitoring → it can force finish exam for a student                                           0.32s  
+
+   PASS  Tests\Feature\Api\V1\ExamQuestionTest
+  ✓ ExamQuestion Management → it can list exam questions                                                            0.94s  
+  ✓ ExamQuestion Management → it can show an exam question                                                          0.33s  
+  ✓ ExamQuestion Management → it can create an exam question                                                        0.42s  
+  ✓ ExamQuestion Management → it can update an exam question                                                        0.74s  
+  ✓ ExamQuestion Management → it can delete an exam question                                                        1.09s  
+  ✓ ExamQuestion Management → it can bulk delete exam questions                                                     1.54s  
+  ✓ ExamQuestion Management → it can bulk update exam questions                                                     0.59s  
+  ✓ ExamQuestion Management → it returns 404 when exam question not found                                           0.13s  
+  ✓ ExamQuestion Management → it validates required fields on create                                                0.14s  
+
+   PASS  Tests\Feature\Api\V1\ExamTest
+  ✓ Exam Management → it can list exams                                                                             0.32s  
+  ✓ Exam Management → it can only list own exams for teacher                                                        0.37s  
+  ✓ Exam Management → it can show an exam                                                                           0.18s  
+  ✓ Exam Management → it can create an exam                                                                         0.22s  
+  ✓ Exam Management → it can update an exam                                                                         0.27s  
+  ✓ Exam Management → it can soft-delete an exam                                                                    0.18s  
+  ✓ Exam Management → it can list trashed exams                                                                     0.19s  
+  ✓ Exam Management → it can restore an exam                                                                        0.20s  
+  ✓ Exam Management → it can force delete an exam                                                                   0.18s  
+  ✓ Exam Management → it can bulk delete exams                                                                      0.28s  
+  ✓ Exam Management → it can bulk update exams                                                                      0.32s  
+
+   PASS  Tests\Feature\Api\V1\LearningLessonTest
+  ✓ LearningLesson API → it can list learning lessons                                                               0.39s  
+  ✓ LearningLesson API → it can filter learning lessons by learning_unit_id                                         0.29s  
+  ✓ LearningLesson API → it can search learning lessons by title                                                    0.18s  
+  ✓ LearningLesson API → it can create a learning lesson with reading content type                                  0.25s  
+  ✓ LearningLesson API → it can create a learning lesson with video content type                                    0.18s  
+  ✓ LearningLesson API → it can create a learning lesson with audio content type                                    0.20s  
+  ✓ LearningLesson API → it can create a learning lesson with web_link content type                                 0.17s  
+  ✓ LearningLesson API → it can create a learning lesson with quiz content type                                     0.19s  
+  ✓ LearningLesson API → it can create a learning lesson with survey content type                                   0.21s  
+  ✓ LearningLesson API → it auto increments order within a learning unit                                            0.20s  
+  ✓ LearningLesson API → it can show a learning lesson                                                              0.24s  
+  ✓ LearningLesson API → it can update a learning lesson                                                            0.22s  
+  ✓ LearningLesson API → it can delete a learning lesson                                                            0.17s  
+  ✓ LearningLesson API → it can bulk delete learning lessons                                                        0.20s  
+  ✓ LearningLesson API → it can reorder learning lessons                                                            0.18s  
+  ✓ LearningLesson API → it can paginate learning lessons with custom per_page                                      0.21s  
+  ✓ LearningLesson API → it validates content_type must be valid enum value                                         0.17s  
+
+   PASS  Tests\Feature\Api\V1\LearningPathTest
+  ✓ LearningPath API → it can list learning paths                                                                   0.27s  
+  ✓ LearningPath API → it can filter learning paths by subject_id                                                   0.17s  
+  ✓ LearningPath API → it can filter learning paths by classroom_id                                                 0.20s  
+  ✓ LearningPath API → it can filter learning paths by is_published                                                 0.18s  
+  ✓ LearningPath API → it can search learning paths by title                                                        0.18s  
+  ✓ LearningPath API → it can create a learning path with auto order                                                0.18s  
+  ✓ LearningPath API → it auto increments order for same subject and classroom                                      0.18s  
+  ✓ LearningPath API → it can show a learning path with relations                                                   0.18s  
+  ✓ LearningPath API → it can update a learning path                                                                0.21s  
+  ✓ LearningPath API → it can soft delete a learning path                                                           0.18s  
+  ✓ LearningPath API → it can list trashed learning paths                                                           0.19s  
+  ✓ LearningPath API → it can restore a learning path                                                               0.21s  
+  ✓ LearningPath API → it can force delete a learning path                                                          0.15s  
+  ✓ LearningPath API → it can bulk delete learning paths                                                            0.17s  
+  ✓ LearningPath API → it can reorder learning paths                                                                0.20s  
+  ✓ LearningPath API → it can paginate learning paths with custom per_page                                          0.24s  
+
+   PASS  Tests\Feature\Api\V1\LearningUnitTest
+  ✓ LearningUnit API → it can list learning units                                                                   0.19s  
+  ✓ LearningUnit API → it can filter learning units by learning_path_id                                             0.21s  
+  ✓ LearningUnit API → it can search learning units by title                                                        0.25s  
+  ✓ LearningUnit API → it can create a learning unit with auto order                                                0.27s  
+  ✓ LearningUnit API → it auto increments order within a learning path                                              0.23s  
+  ✓ LearningUnit API → it can show a learning unit with lessons                                                     0.22s  
+  ✓ LearningUnit API → it can update a learning unit                                                                0.14s  
+  ✓ LearningUnit API → it can delete a learning unit                                                                0.16s  
+  ✓ LearningUnit API → it can bulk delete learning units                                                            0.25s  
+  ✓ LearningUnit API → it can reorder learning units                                                                0.16s  
+  ✓ LearningUnit API → it can paginate learning units with custom per_page                                          0.19s  
+
+   PASS  Tests\Feature\Api\V1\OptionTest
+  ✓ Option Management → it can list options                                                                         0.18s  
+  ✓ Option Management → it can filter options by question_id                                                        0.15s  
+  ✓ Option Management → it can show an option                                                                       0.15s  
+  ✓ Option Management → it validates TRUE_FALSE option_key to be T or F                                             0.15s  
+  ✓ Option Management → it validates MATCHING metadata requirements                                                 0.13s  
+  ✓ Option Management → it can update an option and its metadata                                                    0.12s  
+  ✓ Option Management → it can soft-delete an option                                                                0.13s  
+  ✓ Option Media Management → it can upload media to an option                                                      0.24s  
+  ✓ Option Media Management → it can replace media in an option                                                     0.24s  
+  ✓ Option Media Management → it can delete media from an option                                                    0.20s  
+
+   PASS  Tests\Feature\Api\V1\PasswordResetTest
+  ✓ Forgot Password → it sends reset link successfully                                                              0.37s  
+  ✓ Forgot Password → it fails with non-existent email                                                              0.22s  
+  ✓ Forgot Password → it respects rate limiting                                                                     1.47s  
+  ✓ Reset Password → it resets password successfully with valid token                                               0.24s  
+  ✓ Reset Password → it fails with invalid token                                                                    0.34s  
+  ✓ Reset Password → it fails with mismatched passwords                                                             0.26s  
+  ✓ Reset Password → it fails with non-existent email                                                               0.32s  
+"pivot rows: 15" // tests\Feature\Api\V1\ProbeBug05Test.php:26
+"relation query count: 15" // tests\Feature\Api\V1\ProbeBug05Test.php:27
+"eager load count: 15" // tests\Feature\Api\V1\ProbeBug05Test.php:28
+"http status: 200" // tests\Feature\Api\V1\ProbeBug05Test.php:32
+"json data.questions count: 15" // tests\Feature\Api\V1\ProbeBug05Test.php:33
+"json questions_count: 15" // tests\Feature\Api\V1\ProbeBug05Test.php:34
+
+   PASS  Tests\Feature\Api\V1\ProbeBug05Test
+  ✓ it probe bug05 numbers                                                                                          2.92s  
+
+   PASS  Tests\Feature\Api\V1\QuestionBankTest
+  ✓ Question Bank Management → it can list question banks                                                           0.17s  
+  ✓ Question Bank Management → it can only list own question banks for teacher                                      0.21s  
+  ✓ Question Bank Management → it can show a question bank                                                          0.17s  
+  ✓ Question Bank Management → it can create a question bank                                                        0.19s  
+  ✓ Question Bank Management → it can update a question bank                                                        0.20s  
+  ✓ Question Bank Management → it can soft-delete a question bank                                                   0.16s  
+  ✓ Question Bank Management → it can list trashed question banks                                                   0.15s  
+  ✓ Question Bank Management → it can restore a question bank                                                       0.18s  
+  ✓ Question Bank Management → it can force delete a question bank                                                  0.16s  
+  ✓ Question Bank Management → it can show question bank with questions                                             1.89s  
+"Matching options count: 8" // tests\Feature\Api\V1\QuestionFactoryTest.php:37
+"Sequence options count: 4" // tests\Feature\Api\V1\QuestionFactoryTest.php:45
+
+   PASS  Tests\Feature\Api\V1\QuestionFactoryTest
+  ✓ it can create a question with options                                                                           0.22s  
+  ✓ it can create multiple choice question                                                                          0.29s  
+  ✓ it can create true false question                                                                               0.21s  
+  ✓ it can create matching question                                                                                 0.43s  
+  ✓ it can create sequence question                                                                                 0.31s  
+  ✓ it can create math input question                                                                               0.18s  
+  ✓ it can create essay question                                                                                    0.19s  
+
+   PASS  Tests\Feature\Api\V1\QuestionSuggestionTest
+  ✓ Question Suggestion Management → it can create a suggestion                                                     0.27s  
+  ✓ Question Suggestion Management → it can list suggestions                                                        0.57s  
+  ✓ Question Suggestion Management → it can list my suggestions                                                     0.39s  
+  ✓ Question Suggestion Management → it can show a suggestion                                                       0.24s  
+  ✓ Question Suggestion Management → it can update pending suggestion                                               0.31s  
+  ✓ Question Suggestion Management → it cannot update approved suggestion                                           0.25s  
+  ✓ Question Suggestion Management → it can delete own suggestion                                                   0.33s  
+  ✓ Question Suggestion Management → it admin can delete any suggestion                                             0.27s  
+  ✓ Question Suggestion Management → it can approve suggestion                                                      0.36s  
+  ✓ Question Suggestion Management → it can reject suggestion                                                       0.38s  
+  ✓ Question Suggestion Management → it non-owner cannot approve or reject suggestion                               0.47s  
+
+   PASS  Tests\Feature\Api\V1\QuestionTest
+  ✓ Question Management → it can list questions                                                                     0.77s  
+  ✓ Question Management → it can show a question                                                                    0.29s  
+  ✓ Question Management → it can create a question                                                                  0.15s  
+  ✓ Question Management → it can update a question                                                                  0.18s  
+  ✓ Question Management → it can soft-delete a question                                                             0.17s  
+  ✓ Question Management → it can list trashed questions                                                             0.49s  
+  ✓ Question Management → it can restore a question                                                                 0.23s  
+  ✓ Question Management → it can force delete a question                                                            0.86s  
+  ✓ Question Management → it can bulk delete questions                                                              0.34s  
+  ✓ Question Management → it can bulk update questions                                                              0.34s  
+  ✓ Question Management → it can create a question with options                                                     0.16s  
+  ✓ Question Management → it can update a question with options                                                     0.16s  
+  ✓ Question Media Management → it can upload media to a question                                                   0.51s  
+  ✓ Question Media Management → it can replace media in a question                                                  0.47s  
+  ✓ Question Media Management → it can delete media from a question                                                 0.48s  
+
+   PASS  Tests\Feature\Api\V1\ReadingMaterialControllerTest
+  ✓ Reading Material Management → it can list reading materials                                                     0.22s  
+  ✓ Reading Material Management → it can show a reading material                                                    0.16s  
+  ✓ Reading Material Management → it can create a reading material                                                  0.14s  
+  ✓ Reading Material Management → it can update a reading material                                                  0.09s  
+  ✓ Reading Material Management → it can soft-delete a reading material                                             0.07s  
+  ✓ Reading Material Management → it can list trashed reading materials                                             0.09s  
+  ✓ Reading Material Management → it can restore a reading material                                                 0.07s  
+  ✓ Reading Material Management → it can force delete a reading material                                            0.09s  
+  ✓ Reading Material Management → it can bulk delete reading materials                                              0.17s  
+  ✓ Reading Material Management → it can upload media to a reading material                                         0.19s  
+
+   PASS  Tests\Feature\Api\V1\StudentTest
+  ✓ Student Management → it can list students                                                                       0.34s  
+  ✓ Student Management → it can show a student                                                                      0.27s  
+  ✓ Student Management → it can create a student                                                                    0.23s  
+  ✓ Student Management → it can update a student                                                                    0.20s  
+  ✓ Student Management → it can soft-delete a student                                                               0.18s  
+  ✓ Student Management → it can list available students                                                             0.20s  
+  ✓ Student Management → it can list trashed students                                                               0.15s  
+  ✓ Student Management → it can restore a student                                                                   0.14s  
+  ✓ Student Management → it can force delete a student                                                              0.15s  
+  ✓ Student Management → it can bulk delete students                                                                0.20s  
+  ✓ Student Management → it can bulk update students                                                                0.18s  
+  ✓ Student Management → it can search students by name                                                             0.08s  
+  ✓ Student Management → it can search students by email                                                            0.13s  
+  ✓ Student Management → it can search students by username                                                         0.19s  
+  ✓ Student Management → it can sort students by name ascending                                                     0.16s  
+  ✓ Student Management → it can sort students by name descending                                                    0.16s  
+  ✓ Student Management → it can paginate students with custom per_page                                              0.27s  
+{#15994
+  +"success": true
+  +"message": "Exam started successfully."
+  +"data": {#11349
+    +"exam_session_id": "01m1t1jgyza4mzchtsr9h5qsn9"
+    +"session": {#3928
+      +"id": "01m1t1jgyza4mzchtsr9h5qsn9"
+      +"exam_id": "01m1t1jgpxk8g4gk5t42bqvkjd"
+      +"user_id": "01m1t1jgmt2k65yrq4h9aeqett"
+      +"attempt_number": 1
+      +"total_score": 0
+      +"total_max_score": 10
+      +"final_score": 0
+      +"is_finished": false
+      +"is_corrected": null
+      +"start_time": "2026-09-06T07:23:27+07:00"
+      +"finish_time": null
+      +"duration_taken": null
+      +"ip_address": null
+      +"created_at": "2026-09-06T07:23:27+07:00"
+      +"updated_at": "2026-09-06T07:23:27+07:00"
+    }
+  }
+} // vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:1833
+array:3 [
+  "success" => true
+  "message" => "Exam started successfully."
+  "data" => array:2 [
+    "exam_session_id" => "01m1t1jj34t2j301xtc4403qv6"
+    "session" => array:15 [
+      "id" => "01m1t1jj34t2j301xtc4403qv6"
+      "exam_id" => "01m1t1jhqymdh782dq94an8261"
+      "user_id" => "01m1t1jhnxebmvnwfdrkf45f05"
+      "attempt_number" => 1
+      "total_score" => 0
+      "total_max_score" => 10
+      "final_score" => 0
+      "is_finished" => false
+      "is_corrected" => null
+      "start_time" => "2026-09-06T07:23:29+07:00"
+      "finish_time" => null
+      "duration_taken" => null
+      "ip_address" => null
+      "created_at" => "2026-09-06T07:23:29+07:00"
+      "updated_at" => "2026-09-06T07:23:29+07:00"
+    ]
+  ]
+] // tests\Feature\Api\V1\Student\ExamControllerTest.php:231
+
+   PASS  Tests\Feature\Api\V1\Student\ExamControllerTest
+  ✓ student can list available exams assigned to their classroom                                                    0.38s  
+  ✓ student can start exam creates session and snapshots                                                            0.48s  
+  ✓ student can take exam returns current session data                                                              0.22s  
+  ✓ student can save answer auto grading                                                                            0.34s  
+  ✓ student manual retype after clear resets paste metadata                                                         0.60s  
+  ✓ student violation resets exam session and answers                                                               0.28s  
+  ✓ student can finish exam calculates score                                                                        0.41s  
+  ✓ student can take exam with reading material                                                                     0.24s  
+
+   PASS  Tests\Feature\Api\V1\Student\ExamResultControllerTest
+  ✓ student can list their exam results                                                                             0.30s  
+  ✓ leaderboard returns ordered results                                                                             0.37s  
+  ✓ leaderboard filters by exam id                                                                                  0.31s  
+
+   PASS  Tests\Feature\Api\V1\SubjectTest
+  ✓ Subject Management → it can list subjects                                                                       0.10s  
+  ✓ Subject Management → it can only list own subjects for teacher                                                  0.19s  
+  ✓ Subject Management → it can show a subject                                                                      0.16s  
+  ✓ Subject Management → it can create a subject                                                                    0.14s  
+  ✓ Subject Management → it can update a subject                                                                    0.16s  
+  ✓ Subject Management → it can soft-delete a subject                                                               0.17s  
+  ✓ Subject Management → it can list trashed subjects                                                               0.13s  
+  ✓ Subject Management → it can restore a subject                                                                   0.08s  
+  ✓ Subject Management → it can force delete a subject                                                              0.10s  
+  ✓ Subject Management → it can bulk delete subjects                                                                0.13s  
+  ✓ Subject Management → it can bulk update subjects                                                                0.20s  
+  ✓ Subject Management → it can search subjects by name                                                             0.18s  
+  ✓ Subject Management → it can search subjects by code                                                             0.17s  
+  ✓ Subject Management → it can search subjects by description                                                      0.12s  
+  ✓ Subject Management → it can sort subjects by name ascending                                                     0.23s  
+  ✓ Subject Management → it can sort subjects by name descending                                                    0.19s  
+  ✓ Subject Management → it can paginate subjects with custom per_page                                              0.27s  
+
+   PASS  Tests\Feature\Api\V1\TeacherTest
+  ✓ Teacher Management → it can list teachers                                                                       0.17s  
+  ✓ Teacher Management → it can show a teacher                                                                      0.12s  
+  ✓ Teacher Management → it can create a teacher                                                                    0.15s  
+  ✓ Teacher Management → it can update a teacher                                                                    0.16s  
+  ✓ Teacher Management → it can soft-delete a teacher                                                               0.12s  
+  ✓ Teacher Management → it can list trashed teachers                                                               0.12s  
+  ✓ Teacher Management → it can restore a teacher                                                                   0.13s  
+  ✓ Teacher Management → it can force delete a teacher                                                              0.12s  
+  ✓ Teacher Management → it can bulk delete teachers                                                                0.16s  
+  ✓ Teacher Management → it can bulk update teachers                                                                0.13s  
+  ✓ Teacher Management → it can search teachers by name                                                             0.13s  
+  ✓ Teacher Management → it can search teachers by email                                                            0.13s  
+  ✓ Teacher Management → it can search teachers by username                                                         0.14s  
+  ✓ Teacher Management → it can sort teachers by name ascending                                                     0.13s  
+  ✓ Teacher Management → it can sort teachers by name descending                                                    0.13s  
+  ✓ Teacher Management → it can paginate teachers with custom per_page                                              0.23s  
+
+   PASS  Tests\Feature\GamificationTest
+  ✓ user earns xp on lesson completion                                                                              0.18s  
+  ✓ user earns badge on xp threshold                                                                                0.12s  
+
+   PASS  Tests\Feature\Jobs\ApproveQuestionDraftJobTest
+  ✓ it job accepts draft parameter                                                                                  0.11s  
+  ✓ it job accepts reviewedBy parameter                                                                             0.09s  
+  ✓ it reviewedBy is optional                                                                                       0.10s  
+  ✓ it has 3 tries                                                                                                  0.10s  
+  ✓ it has 30 second backoff                                                                                        0.10s  
+  ✓ draft validation → it can check if draft is pending                                                             0.12s  
+  ✓ draft validation → it can check if draft is approved                                                            0.10s  
+  ✓ draft validation → it can check if draft is rejected                                                            0.10s  
+  ✓ option normalization → it handles multiple choice options                                                       0.09s  
+  ✓ option normalization → it handles true false options                                                            0.10s  
+  ✓ option normalization → it handles short answer options                                                          0.10s  
+  ✓ option normalization → it handles matching pairs                                                                0.10s  
+  ✓ option normalization → it handles sequence options                                                              0.10s  
+  ✓ option normalization → it handles categorization groups                                                         0.10s  
+
+   PASS  Tests\Feature\Jobs\GenerateQuestionJobTest
+  ✓ it job has correct default values                                                                               0.16s  
+  ✓ it job accepts custom count                                                                                     0.10s  
+  ✓ it job accepts custom model                                                                                     0.09s  
+  ✓ it job accepts custom material                                                                                  0.09s  
+  ✓ it job accepts taxonomy                                                                                         0.10s  
+  ✓ it job accepts user id                                                                                          0.10s  
+  ✓ it job accepts all question types                                                                               0.11s  
+  ✓ it job accepts all difficulty levels                                                                            0.10s  
+  ✓ job configuration → it has 3 tries                                                                              0.10s  
+  ✓ job configuration → it has 60 second backoff                                                                    0.13s  
+
+   PASS  Tests\Feature\Jobs\RejectQuestionDraftJobTest
+  ✓ it job accepts required parameters                                                                              0.12s  
+  ✓ it job accepts reviewedBy parameter                                                                             0.10s  
+  ✓ it reviewedBy is optional                                                                                       0.10s  
+  ✓ it has 3 tries                                                                                                  0.10s  
+  ✓ it has 15 second backoff                                                                                        0.09s  
+  ✓ draft status checking → it can check pending status                                                             0.10s  
+  ✓ draft status checking → it can check approved status                                                            0.10s  
+  ✓ draft status checking → it can check rejected status                                                            0.13s  
+  ✓ draft status checking → it rejected draft is not pending                                                        0.10s  
+  ✓ draft status checking → it approved draft is not pending                                                        0.11s  
+  ✓ rejection reasons → it accepts various rejection reasons                                                        0.10s  
+  ✓ rejection reasons → it reason can be empty string                                                               0.10s  
+
+  Tests:    374 passed (1090 assertions)
+  Duration: 84.94s
+

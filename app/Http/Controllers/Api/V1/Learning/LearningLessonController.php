@@ -22,8 +22,7 @@ final class LearningLessonController extends ApiController
         $perPage = $request->integer('per_page', 15);
         $learningUnitId = $request->input('learning_unit_id');
         $search = $request->string('search')->trim();
-        $sortBy = $request->string('sort_by', 'order');
-        $order = $request->string('order', 'asc');
+        [$sortBy, $order] = $this->resolveSorting($request, ['order', 'created_at', 'updated_at', 'title', 'xp_reward'], 'order', 'asc');
 
         $isPublished = $request->boolean('is_published');
 

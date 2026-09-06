@@ -274,8 +274,12 @@ class ExamControllerTest extends TestCase
         $exam = Exam::factory()->create([
             'subject_id' => $subject->id,
             'is_published' => true,
+            'is_token_visible' => false,
+            'start_time' => now()->subDay(),
+            'end_time' => now()->addDay(),
             'is_open_other_apps_allowed' => false,
         ]);
+        $exam->classrooms()->sync([$classroom->id]);
 
         ExamQuestion::factory()->create([
             'exam_id' => $exam->id,
@@ -380,9 +384,11 @@ class ExamControllerTest extends TestCase
         $exam = Exam::factory()->create([
             'subject_id' => $subject->id,
             'is_published' => true,
+            'is_token_visible' => false,
             'start_time' => now()->subDay(),
             'end_time' => now()->addDay(),
         ]);
+        $exam->classrooms()->sync([$classroom->id]);
 
         // Create Reading Material
         $readingMaterial = \App\Models\ReadingMaterial::factory()->create([

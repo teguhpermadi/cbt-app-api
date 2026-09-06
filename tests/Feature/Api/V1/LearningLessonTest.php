@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\LearningContentTypeEnum;
 use App\Enums\UserTypeEnum;
 use App\Models\LearningLesson;
 use App\Models\LearningPath;
