@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\AiCorrectionFinishedNotification;
 use App\Services\ExamScoringService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -1078,6 +1079,71 @@ final class ExamCorrectionController extends ApiController
     }
 
     /**
+     * Trigger AI correction for all student answers to one exam question.
+     */
+    public function aiCorrectByQuestion(Request $request, Exam $exam, ExamQuestion $examQuestion)
+    {
+        if (! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to start AI correction for this exam.', 403);
+        }
+
+        if ($examQuestion->exam_id !== $exam->id) {
+            abort(404, 'Question not found for this exam.');
+        }
+
+        $validated = $request->validate([
+            'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
+            'model' => 'nullable|string|max:100',
+        ]);
+
+        return $this->runAiCorrectionCommand(
+            'exam:ai-correct-by-question',
+            [
+                'exam_id' => (string) $exam->id,
+                'question_id' => (string) $examQuestion->id,
+                '--provider' => $validated['provider'] ?? 'gemini',
+                '--model' => $validated['model'] ?? 'phi4-mini',
+            ],
+            "AI correction jobs for question {$examQuestion->id} have been dispatched."
+        );
+    }
+
+    /**
+     * Trigger AI correction for one student's answer to an exam question.
+     */
+    public function aiCorrectByStudentQuestion(
+        Request $request,
+        Exam $exam,
+        ExamQuestion $examQuestion,
+        User $student
+    ) {
+        if (! $this->canCorrect($exam)) {
+            return $this->error('You do not have permission to start AI correction for this exam.', 403);
+        }
+
+        if ($examQuestion->exam_id !== $exam->id) {
+            abort(404, 'Question not found for this exam.');
+        }
+
+        $validated = $request->validate([
+            'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
+            'model' => 'nullable|string|max:100',
+        ]);
+
+        return $this->runAiCorrectionCommand(
+            'exam:ai-correct-by-student-question',
+            [
+                'exam_id' => (string) $exam->id,
+                'question_id' => (string) $examQuestion->id,
+                'student_id' => (string) $student->id,
+                '--provider' => $validated['provider'] ?? 'gemini',
+                '--model' => $validated['model'] ?? 'phi4-mini',
+            ],
+            "AI correction job for student {$student->id}, question {$examQuestion->id} has been dispatched."
+        );
+    }
+
+    /**
      * Reset and re-correct all objective questions for an exam.
      * This does NOT affect essay, short_answer, math_input, arabic_response, javanese_response.
      */
@@ -1315,5 +1381,25 @@ final class ExamCorrectionController extends ApiController
         } catch (\Throwable $e) {
             return $this->error('Failed to perform integrity check: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * Execute an AI correction command and expose its result through the API.
+     *
+     * @param  array<string, string>  $arguments
+     */
+    private function runAiCorrectionCommand(string $command, array $arguments, string $successMessage)
+    {
+        $exitCode = Artisan::call($command, $arguments);
+        $output = trim(Artisan::output());
+
+        if ($exitCode !== 0) {
+            return $this->error($output !== '' ? $output : 'AI correction command failed.', 422);
+        }
+
+        return $this->success([
+            'command' => $command,
+            'output' => $output,
+        ], $successMessage);
     }
 }

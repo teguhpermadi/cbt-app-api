@@ -135,6 +135,45 @@ test('AI correction can include already corrected answers when requested', funct
     $allAnswersResponse->assertOk()->assertJsonPath('data.total_jobs', 2);
 });
 
+test('teacher can run AI correction by question and by student question', function () {
+    Bus::fake();
+
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $question = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_type' => \App\Enums\QuestionTypeEnum::ESSAY,
+    ]);
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $question->id,
+    ]);
+
+    $byQuestionResponse = $this->actingAs($teacher)
+        ->postJson(route('api.v1.exams.correction.ai-correct-by-question', [
+            $exam->id,
+            $question->id,
+        ]), ['provider' => 'ollama', 'model' => 'llama3']);
+
+    $byQuestionResponse->assertOk()
+        ->assertJsonPath('data.command', 'exam:ai-correct-by-question');
+
+    $byStudentQuestionResponse = $this->actingAs($teacher)
+        ->postJson(route('api.v1.exams.correction.ai-correct-by-student-question', [
+            $exam->id,
+            $question->id,
+            $student->id,
+        ]));
+
+    $byStudentQuestionResponse->assertOk()
+        ->assertJsonPath('data.command', 'exam:ai-correct-by-student-question');
+});
+
 test('teacher can update student answer score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $exam = Exam::factory()->create(['user_id' => $teacher->id]);
