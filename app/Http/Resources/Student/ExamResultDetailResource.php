@@ -30,6 +30,10 @@ final class ExamResultDetailResource extends JsonResource
             'time_spent' => $this->time_spent,
             'question_number' => $this->question_number,
             'is_flagged' => $this->is_flagged,
+            'integrity' => $this->when(
+                ! $request->user()?->isStudent(),
+                $this->metadata['anti_cheating'] ?? null
+            ),
             'exam_question' => new ExamQuestionResource($this->whenLoaded('examQuestion')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

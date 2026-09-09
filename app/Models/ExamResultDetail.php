@@ -66,6 +66,11 @@ final class ExamResultDetail extends Model
         return $this->hasMany(ExamResultDetailAnswerHistory::class, 'exam_result_detail_id')->orderBy('created_at', 'desc');
     }
 
+    public function keystrokeLog()
+    {
+        return $this->hasOne(ExamKeystrokeLog::class, 'exam_result_detail_id');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

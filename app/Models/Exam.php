@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\ExamTimerTypeEnum;
@@ -8,13 +10,13 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
-class Exam extends Model
+final class Exam extends Model
 {
     /** @use HasFactory<\Database\Factories\ExamFactory> */
-    use HasFactory, HasUlids, SoftDeletes, LogsActivity;
+    use HasFactory, HasUlids, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'academic_year_id',
@@ -38,6 +40,8 @@ class Exam extends Model
         'end_time',         // Waktu berakhir ujian
         'is_paste_allowed', // Apakah ujian mengizinkan salin-tempel
         'is_open_other_apps_allowed', // Apakah siswa diizinkan membuka aplikasi/halaman lain
+        'enable_keystroke_analytics',
+        'min_char_keystroke_threshold',
     ];
 
     protected $casts = [
@@ -55,6 +59,8 @@ class Exam extends Model
         'end_time' => 'datetime',
         'is_paste_allowed' => 'boolean',
         'is_open_other_apps_allowed' => 'boolean',
+        'enable_keystroke_analytics' => 'boolean',
+        'min_char_keystroke_threshold' => 'integer',
     ];
 
     public function academicYear()
@@ -108,7 +114,24 @@ class Exam extends Model
             ->logOnly(['title', 'type', 'is_published', 'duration', 'passing_score', 'start_time', 'end_time'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->setDescriptionForEvent(fn(string $eventName) => "Exam has been {$eventName}");
+            ->setDescriptionForEvent(fn (string $eventName) => "Exam has been {$eventName}");
+    }
+
+    public function getIsGlobalKeystrokeAnalyticsEnabledAttribute(): bool
+    {
+        return (bool) config('cbt.keystroke_analytics.enabled', true)
+            && (bool) $this->enable_keystroke_analytics;
+    }
+
+    public function getEffectiveKeystrokeThresholdAttribute(): int
+    {
+        $threshold = $this->min_char_keystroke_threshold;
+
+        if (! is_int($threshold) || $threshold < 50 || $threshold > 5000) {
+            return (int) config('cbt.keystroke_analytics.min_char_threshold', 150);
+        }
+
+        return $threshold;
     }
 
     /**

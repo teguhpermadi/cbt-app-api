@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Api\V1\Exam;
 
 use App\Enums\ExamTimerTypeEnum;
@@ -7,7 +9,7 @@ use App\Enums\ExamTypeEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
 
-class StoreExamRequest extends FormRequest
+final class StoreExamRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -35,6 +37,8 @@ class StoreExamRequest extends FormRequest
             'is_visible_hint' => ['boolean'],
             'is_paste_allowed' => ['boolean'],
             'is_open_other_apps_allowed' => ['boolean'],
+            'enable_keystroke_analytics' => ['boolean'],
+            'min_char_keystroke_threshold' => ['integer', 'min:50', 'max:5000'],
             'max_attempts' => ['nullable', 'integer', 'min:1'],
             'timer_type' => ['required', new Enum(ExamTimerTypeEnum::class)],
             'passing_score' => ['nullable', 'integer', 'min:0', 'max:100'],

@@ -14,6 +14,7 @@ use App\Models\ExamQuestion;
 use App\Models\ExamResult;
 use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
+use App\Services\KeystrokeAnalysisService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -74,7 +75,7 @@ final class ExamController extends ApiController
             $exam->attempts_count = $sessions->count();
             $exam->latest_session = $sessions->last();
 
-            $exam->best_result = \App\Models\ExamResult::where('exam_id', $exam->id)
+            $exam->best_result = ExamResult::where('exam_id', $exam->id)
                 ->where('user_id', $user->id)
                 ->first();
 
@@ -113,7 +114,7 @@ final class ExamController extends ApiController
         $exam->attempts_count = $sessions->count();
         $exam->latest_session = $sessions->last();
 
-        $exam->best_result = \App\Models\ExamResult::where('exam_id', $exam->id)
+        $exam->best_result = ExamResult::where('exam_id', $exam->id)
             ->where('user_id', $user->id)
             ->first();
 
@@ -440,13 +441,17 @@ final class ExamController extends ApiController
     /**
      * Save answer for a question.
      */
-    public function saveAnswer(Request $request, string $id): JsonResponse
-    {
+    public function saveAnswer(
+        Request $request,
+        string $id,
+        KeystrokeAnalysisService $keystrokeAnalysisService
+    ): JsonResponse {
         $request->validate([
             'question_id' => 'required|string', // This is the ExamResultDetail ID
             'answer' => 'nullable', // string or array, depending on question type
             'is_flagged' => 'nullable|boolean',
             'metadata' => 'nullable|array',
+            'typing_metrics' => 'nullable|array',
         ]);
 
         $user = Auth::user();
@@ -515,6 +520,21 @@ final class ExamController extends ApiController
         $detail->is_flagged = $request->boolean('is_flagged', $detail->is_flagged);
         $detail->answered_at = now();
         $detail->save();
+
+        try {
+            $keystrokeAnalysisService->analyze(
+                $session->loadMissing('exam'),
+                $detail,
+                $answer,
+                $request->input('typing_metrics')
+            );
+        } catch (Throwable $e) {
+            Log::warning('Keystroke analytics failed while saving answer.', [
+                'exam_session_id' => $session->id,
+                'exam_result_detail_id' => $detail->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
 
         // Dispatch LiveScoreUpdated event
         // We need to fetch the live score data or just enough for real-time update.
@@ -642,7 +662,7 @@ final class ExamController extends ApiController
         $user = Auth::user();
         $perPage = $request->integer('per_page', 15);
 
-        $results = \App\Models\ExamResult::query()
+        $results = ExamResult::query()
             ->whereHas('exam') // Only include results for exams that are not deleted
             ->with([
                 'exam' => function ($query) {
