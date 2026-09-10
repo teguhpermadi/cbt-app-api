@@ -52,7 +52,8 @@ final class CorrectExamQuestionOpenRouterJob implements ShouldQueue
     public function __construct(
         public ExamResultDetail $examResultDetail,
         public ?string $triggeredBy = null,
-        ?string $batchId = null
+        ?string $batchId = null,
+        public bool $onlyUncorrected = false
     ) {
         if ($batchId !== null) {
             $this->batchId = $batchId;
@@ -67,6 +68,13 @@ final class CorrectExamQuestionOpenRouterJob implements ShouldQueue
         $this->jobStartedAt = microtime(true);
 
         $detail = $this->examResultDetail->load(['examQuestion', 'examSession.exam', 'examSession.user']);
+
+        if ($this->onlyUncorrected && $detail->score_earned !== null) {
+            Log::info("OpenRouter Correction skipped for already corrected Detail ID: {$detail->id}");
+
+            return;
+        }
+
         $question = $detail->examQuestion;
         $session = $detail->examSession;
         $exam = $session->exam;

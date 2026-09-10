@@ -37,7 +37,8 @@ final class CorrectExamQuestionLMStudioJob implements ShouldQueue
     public function __construct(
         public ExamResultDetail $examResultDetail,
         public ?string $triggeredBy = null,
-        ?string $model = null
+        ?string $model = null,
+        public bool $onlyUncorrected = false
     ) {
         $this->model = $model ?? config('prism.lmstudio.model', 'gemma-3-4b');
     }
@@ -47,6 +48,13 @@ final class CorrectExamQuestionLMStudioJob implements ShouldQueue
         $this->jobStartedAt = microtime(true);
 
         $detail = $this->examResultDetail->load(['examQuestion', 'examSession.exam', 'examSession.user']);
+
+        if ($this->onlyUncorrected && $detail->score_earned !== null) {
+            Log::info("LM Studio Correction skipped for already corrected Detail ID: {$detail->id}");
+
+            return;
+        }
+
         $question = $detail->examQuestion;
         $session = $detail->examSession;
         $exam = $session->exam;

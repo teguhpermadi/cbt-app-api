@@ -20,7 +20,7 @@ final class AiCorrectionCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'exam:ai-correct {exam_id?} {--provider=gemini : The AI provider to use (gemini, openrouter, lmstudio, or ollama)} {--model=phi4-mini : Model name for local provider} {--detail_id= : Specific ExamResultDetail ID to correct} {--user_id= : User ID to notify when finished}';
+    protected $signature = 'exam:ai-correct {exam_id?} {--provider=gemini : The AI provider to use (gemini, openrouter, lmstudio, or ollama)} {--model=phi4-mini : Model name for local provider} {--detail_id= : Specific ExamResultDetail ID to correct} {--user_id= : User ID to notify when finished} {--only-uncorrected : Correct only answers that do not have a score yet}';
 
     /**
      * The console command description.
@@ -37,6 +37,7 @@ final class AiCorrectionCommand extends Command
         $examId = $this->argument('exam_id');
         $provider = $this->option('provider');
         $detailId = $this->option('detail_id');
+        $onlyUncorrected = (bool) $this->option('only-uncorrected');
 
         if (! in_array($provider, ['gemini', 'openrouter', 'lmstudio', 'ollama'])) {
             $this->error('Invalid provider. Supported providers are: gemini, openrouter, lmstudio, ollama');
@@ -54,11 +55,11 @@ final class AiCorrectionCommand extends Command
 
             $this->info("Dispatching correction for Detail ID: {$detailId} using {$provider}");
             if ($provider === 'openrouter') {
-                \App\Jobs\CorrectExamQuestionOpenRouterJob::dispatch($detail);
+                \App\Jobs\CorrectExamQuestionOpenRouterJob::dispatch($detail, null, null, $onlyUncorrected);
             } elseif ($provider === 'lmstudio') {
-                \App\Jobs\CorrectExamQuestionLMStudioJob::dispatch($detail, null, $this->option('model'));
+                \App\Jobs\CorrectExamQuestionLMStudioJob::dispatch($detail, null, $this->option('model'), $onlyUncorrected);
             } elseif ($provider === 'ollama') {
-                \App\Jobs\CorrectExamQuestionOllamaJob::dispatch($detail, null, $this->option('model'));
+                \App\Jobs\CorrectExamQuestionOllamaJob::dispatch($detail, null, $this->option('model'), $onlyUncorrected);
             } else {
                 \App\Jobs\CorrectExamQuestionJob::dispatch($detail);
             }
@@ -94,6 +95,8 @@ final class AiCorrectionCommand extends Command
                 QuestionTypeEnum::ARABIC_RESPONSE->value,
                 QuestionTypeEnum::JAVANESE_RESPONSE->value,
             ]);
+        })->when($onlyUncorrected, function ($query) {
+            $query->whereNull('score_earned');
         })->get();
 
         if ($resultDetails->isEmpty()) {
@@ -128,11 +131,11 @@ final class AiCorrectionCommand extends Command
 
         foreach ($resultDetails as $detail) {
             if ($provider === 'openrouter') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail);
+                $jobs[] = new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail, null, null, $onlyUncorrected);
             } elseif ($provider === 'lmstudio') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, null, $this->option('model'));
+                $jobs[] = new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, null, $this->option('model'), $onlyUncorrected);
             } elseif ($provider === 'ollama') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOllamaJob($detail, null, $this->option('model'));
+                $jobs[] = new \App\Jobs\CorrectExamQuestionOllamaJob($detail, null, $this->option('model'), $onlyUncorrected);
             } else {
                 $jobs[] = new \App\Jobs\CorrectExamQuestionJob($detail);
             }

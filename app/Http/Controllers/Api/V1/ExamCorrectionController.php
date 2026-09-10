@@ -973,12 +973,9 @@ final class ExamCorrectionController extends ApiController
             $query->where('exam_session_id', $examSessionId);
         }
 
-        $onlyUncorrected = $request->boolean('only_uncorrected', false);
+        $onlyUncorrected = (bool) ($validated['only_uncorrected'] ?? false);
         if ($onlyUncorrected) {
-            $query->where(function ($q) {
-                $q->whereNull('is_correct')
-                    ->orWhere('is_correct', false);
-            });
+            $query->whereNull('score_earned');
         }
 
         $resultDetails = $query->get();
@@ -1022,11 +1019,11 @@ final class ExamCorrectionController extends ApiController
         $jobs = [];
         foreach ($resultDetails as $detail) {
             if ($provider === 'openrouter') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail, $userName, null);
+                $jobs[] = new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail, $userName, null, $onlyUncorrected);
             } elseif ($provider === 'lmstudio') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, $userName, null);
+                $jobs[] = new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, $userName, null, $onlyUncorrected);
             } elseif ($provider === 'ollama') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOllamaJob($detail, $userName, null);
+                $jobs[] = new \App\Jobs\CorrectExamQuestionOllamaJob($detail, $userName, null, $onlyUncorrected);
             } else {
                 $jobs[] = new \App\Jobs\CorrectExamQuestionJob($detail, $userName, null);
             }
@@ -1074,6 +1071,8 @@ final class ExamCorrectionController extends ApiController
             'batch_id' => $batch->id,
             'stats_id' => $stats->id,
             'total_jobs' => $stats->total_jobs,
+            'only_uncorrected' => $onlyUncorrected,
+            'correction_scope' => $onlyUncorrected ? 'uncorrected_only' : 'all',
             'correction_statuses' => ExamQuestionCorrection::where('exam_id', $exam->id)->get(),
         ], "AI correction jobs for '{$exam->title}' have been dispatched.");
     }
