@@ -52,6 +52,36 @@ test('teacher can fetch exam session details for correction', function () {
         ]);
 });
 
+test('correction answers expose per-question integrity', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $question = ExamQuestion::factory()->create(['exam_id' => $exam->id]);
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $question->id,
+        'metadata' => [
+            'anti_cheating' => [
+                'status' => 'analyzed',
+                'anomaly_score' => 72.5,
+                'is_flagged' => true,
+                'reason_code' => 'dwell_deviation',
+            ],
+        ],
+    ]);
+
+    $this->actingAs($teacher)
+        ->getJson(route('api.v1.exams.correction.show', [$exam->id, $session->id]))
+        ->assertOk()
+        ->assertJsonPath('data.answers.0.integrity.status', 'analyzed')
+        ->assertJsonPath('data.answers.0.integrity.is_flagged', true)
+        ->assertJsonPath('data.answers.0.integrity.anomaly_score', 72.5);
+});
+
 test('non-owner teacher CANNOT fetch another teachers exam session', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $otherTeacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);

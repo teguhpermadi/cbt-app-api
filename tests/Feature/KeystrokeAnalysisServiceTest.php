@@ -89,6 +89,22 @@ final class KeystrokeAnalysisServiceTest extends TestCase
         $this->assertSame('invalid_metrics', $detail->fresh()->metadata['anti_cheating']['status']);
     }
 
+    public function test_disabled_analytics_does_not_store_metrics_payload(): void
+    {
+        [$session, $detail] = $this->makeAnswerContext();
+        $detail->examSession->exam->update(['enable_keystroke_analytics' => false]);
+
+        $result = app(KeystrokeAnalysisService::class)->analyze(
+            $session,
+            $detail,
+            str_repeat('a', 160),
+            $this->metrics()
+        );
+
+        $this->assertSame('disabled', $result->status);
+        $this->assertNull(ExamKeystrokeLog::firstOrFail()->metrics_payload);
+    }
+
     /**
      * @return array{0: ExamSession, 1: ExamResultDetail}
      */

@@ -38,7 +38,7 @@ final class KeystrokeAnalysisService
             && (bool) $exam->enable_keystroke_analytics;
 
         if (! $enabled || $text === null || ! $this->isTextQuestion($question->question_type)) {
-            return $this->persist($session, $detail, 0, null, 'disabled', false, null, $now, $metrics);
+            return $this->persist($session, $detail, $text === null ? 0 : mb_strlen($text), null, 'disabled', false, null, $now, null);
         }
 
         $answerLength = mb_strlen($text);
@@ -167,7 +167,7 @@ final class KeystrokeAnalysisService
             'correction_ratio' => [0, 1, false],
             'long_pauses_count' => [0, 100000, true],
             'wpm_estimated' => [0, 300, false],
-            'capture_duration_ms' => [0, 86400000, true],
+            'capture_duration_ms' => [0, 86400000, false],
         ];
 
         $normalized = [
@@ -177,6 +177,10 @@ final class KeystrokeAnalysisService
 
         foreach ($numericBounds as $key => [$min, $max, $integer]) {
             $value = $metrics[$key] ?? null;
+            if ($key === 'wpm_estimated' && $value === null) {
+                $normalized[$key] = null;
+                continue;
+            }
             if (! is_int($value) && ! is_float($value)) {
                 return null;
             }
