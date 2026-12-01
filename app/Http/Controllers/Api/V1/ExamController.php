@@ -38,7 +38,7 @@ final class ExamController extends ApiController
 
         $exams = Exam::query()
             ->forUser()
-            ->with(['academicYear', 'subject', 'questionBank', 'user'])
+            ->with(['academicYear', 'subject', 'questionBank', 'user', 'classrooms'])
             ->when($academicYearId, fn($query) => $query->where('academic_year_id', $academicYearId))
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
