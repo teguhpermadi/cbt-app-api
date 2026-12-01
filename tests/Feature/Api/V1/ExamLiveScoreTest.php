@@ -43,7 +43,11 @@ describe('Exam Live Score & Monitoring', function () {
         ]);
 
         $student1 = User::factory()->create(['user_type' => UserTypeEnum::STUDENT, 'name' => 'Alice']); // Not started
-        $student2 = User::factory()->create(['user_type' => UserTypeEnum::STUDENT, 'name' => 'Bob']); // Doing
+        $student2 = User::factory()->create([
+            'user_type' => UserTypeEnum::STUDENT,
+            'name' => 'Bob',
+            'username' => 'bob123',
+        ]); // Doing
         $student3 = User::factory()->create(['user_type' => UserTypeEnum::STUDENT, 'name' => 'Charlie']); // Done
 
         // Attach students to classroom
@@ -102,6 +106,7 @@ describe('Exam Live Score & Monitoring', function () {
 
         $bob = collect($studentsData)->firstWhere('student.id', $student2->id);
         expect($bob['status'])->toBe('in_progress')
+            ->and($bob['student']['username'])->toBe('bob123')
             ->and($bob['remaining_time'])->toBeGreaterThan(0);
 
         $charlie = collect($studentsData)->firstWhere('student.id', $student3->id);

@@ -109,6 +109,7 @@ class ExamSession extends Model
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'username' => $user->username,
                 'avatar' => $user->avatar,
                 'classroom' => $classroom?->name ?? 'N/A',
             ],

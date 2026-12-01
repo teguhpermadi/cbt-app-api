@@ -426,6 +426,7 @@ final class ExamController extends ApiController
                     'id' => $student->id,
                     'name' => $student->name,
                     'email' => $student->email,
+                    'username' => $student->username,
                     'avatar' => $student->avatar,
                     'classroom' => $classrooms->first(fn($c) => $c->students->contains('id', $student->id))?->name ?? 'N/A',
                 ],
