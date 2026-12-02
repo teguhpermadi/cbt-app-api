@@ -84,6 +84,9 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
             Route::post('{exam}/finish', [App\Http\Controllers\Api\V1\Student\ExamController::class, 'finish'])
                 ->middleware('throttle:exam-submit')
                 ->name('api.v1.student.exams.finish');
+            Route::post('restore-answers', [App\Http\Controllers\Api\V1\Student\ExamController::class, 'restoreAnswers'])
+                ->middleware('throttle:exam-submit')
+                ->name('api.v1.student.exams.restore-answers');
         });
 
         // Student Exam Results

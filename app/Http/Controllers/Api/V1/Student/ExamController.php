@@ -14,6 +14,7 @@ use App\Models\ExamQuestion;
 use App\Models\ExamResult;
 use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
+use App\Services\ExamScoringService;
 use App\Services\KeystrokeAnalysisService;
 use Carbon\Carbon;
 use Exception;
@@ -511,7 +512,7 @@ final class ExamController extends ApiController
         }
 
         // Use ExamScoringService for auto-grading
-        $scoringService = new \App\Services\ExamScoringService();
+        $scoringService = new ExamScoringService();
         $result = $scoringService->calculateDetailScore($detail->fill(['student_answer' => $answer]));
 
         $detail->student_answer = $answer;
@@ -652,6 +653,129 @@ final class ExamController extends ApiController
                 'Exam finished successfully.'
             );
         });
+    }
+
+    /**
+     * Restore a student's answers from their downloaded exam backup.
+     */
+    public function restoreAnswers(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isStudent()) {
+            return $this->error('Only students can restore exam answers.', 403);
+        }
+
+        $validated = $request->validate([
+            'file' => 'required|file|mimes:json,txt|max:5120',
+        ]);
+
+        $data = json_decode($validated['file']->get(), true);
+        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($data)) {
+            return $this->error('Invalid JSON format.', 422);
+        }
+
+        foreach (['examId', 'examSessionId', 'studentId', 'questions'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                return $this->error("Missing required field: {$field}", 422);
+            }
+        }
+
+        if (
+            ! is_string($data['examId'])
+            || ! is_string($data['examSessionId'])
+            || ! is_string($data['studentId'])
+            || ! is_array($data['questions'])
+            || $data['questions'] === []
+        ) {
+            return $this->error('The backup data is incomplete or invalid.', 422);
+        }
+
+        if (! hash_equals((string) $user->id, $data['studentId'])) {
+            return $this->error('This backup does not belong to the authenticated student.', 403);
+        }
+
+        $session = ExamSession::query()
+            ->whereKey($data['examSessionId'])
+            ->where('exam_id', $data['examId'])
+            ->where('user_id', $user->id)
+            ->where('is_finished', true)
+            ->with(['exam', 'examResultDetails.examQuestion'])
+            ->first();
+
+        if (! $session) {
+            return $this->notFound('Completed exam session not found for this student.');
+        }
+
+        $detailsById = $session->examResultDetails->keyBy(
+            fn (ExamResultDetail $detail) => mb_strtolower((string) $detail->id)
+        );
+        $detailsByExamQuestionId = $session->examResultDetails->keyBy(
+            fn (ExamResultDetail $detail) => mb_strtolower((string) $detail->exam_question_id)
+        );
+        $resolvedQuestions = [];
+        $usedDetailIds = [];
+
+        foreach ($data['questions'] as $question) {
+            if (
+                ! is_array($question)
+                || ! array_key_exists('studentAnswer', $question)
+                || (isset($question['isFlagged']) && ! is_bool($question['isFlagged']))
+            ) {
+                return $this->error('The backup contains an invalid question entry.', 422);
+            }
+
+            $questionId = $question['questionId'] ?? null;
+            $examQuestionId = $question['examQuestionId'] ?? null;
+            $detail = is_string($questionId)
+                ? $detailsById->get(mb_strtolower($questionId))
+                : null;
+
+            if (! $detail instanceof ExamResultDetail && is_string($examQuestionId)) {
+                $detail = $detailsByExamQuestionId->get(mb_strtolower($examQuestionId));
+            }
+
+            if (! $detail instanceof ExamResultDetail || isset($usedDetailIds[$detail->id])) {
+                return $this->error('The backup questions do not match this exam session.', 422);
+            }
+
+            $usedDetailIds[$detail->id] = true;
+            $resolvedQuestions[] = [
+                'detail' => $detail,
+                'answer' => $question['studentAnswer'],
+                'is_flagged' => $question['isFlagged'] ?? false,
+            ];
+        }
+
+        $scoringService = new ExamScoringService();
+        $restoredCount = DB::transaction(function () use ($session, $resolvedQuestions, $scoringService): int {
+            foreach ($resolvedQuestions as $resolvedQuestion) {
+                /** @var ExamResultDetail $detail */
+                $detail = $resolvedQuestion['detail'];
+                $detail->student_answer = $resolvedQuestion['answer'];
+                $detail->is_flagged = $resolvedQuestion['is_flagged'];
+                $detail->answered_at = now();
+
+                $score = $scoringService->calculateDetailScore($detail);
+                $detail->is_correct = $score['is_correct'];
+                $detail->score_earned = $score['score'];
+                $detail->save();
+            }
+
+            $session->update([
+                'total_score' => (float) $session->examResultDetails()->sum('score_earned'),
+            ]);
+
+            return count($resolvedQuestions);
+        });
+
+        \App\Jobs\CalculateExamScoreJob::dispatch($session->fresh());
+
+        return $this->success([
+            'examSessionId' => $session->id,
+            'examTitle' => $session->exam?->title,
+            'restoredCount' => $restoredCount,
+            'newTotalScore' => (float) $session->fresh()->total_score,
+        ], 'Exam answers restored successfully.');
     }
 
     /**
