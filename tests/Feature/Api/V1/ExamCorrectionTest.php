@@ -2,6 +2,7 @@
 
 use App\Models\Exam;
 use App\Models\ExamQuestion;
+use App\Models\AiCorrectionStat;
 use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
 use App\Models\User;
@@ -163,6 +164,37 @@ test('AI correction can include already corrected answers when requested', funct
         ]);
 
     $allAnswersResponse->assertOk()->assertJsonPath('data.total_jobs', 2);
+});
+
+test('AI correction provider is selected by backend configuration', function () {
+    Bus::fake();
+    config(['prism.ai_correction_provider' => 'ollama']);
+
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $question = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_type' => \App\Enums\QuestionTypeEnum::ESSAY,
+    ]);
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $question->id,
+    ]);
+
+    $response = $this->actingAs($teacher)
+        ->postJson(route('api.v1.exams.correction.ai-correct', $exam->id), [
+            'provider' => 'lmstudio',
+            'only_uncorrected' => false,
+        ]);
+
+    $response->assertOk()->assertJsonPath('data.total_jobs', 1);
+    expect(AiCorrectionStat::query()->latest('id')->value('provider'))->toBe('ollama');
+    Bus::assertBatched(fn ($batch) => $batch->jobs[0] instanceof \App\Jobs\CorrectExamQuestionOllamaJob);
 });
 
 test('teacher can run AI correction by question and by student question', function () {

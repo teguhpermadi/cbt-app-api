@@ -937,21 +937,16 @@ final class ExamCorrectionController extends ApiController
         }
 
         $validated = $request->validate([
-            'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
             'exam_question_id' => 'nullable|string',
             'exam_session_id' => 'nullable|string',
             'only_uncorrected' => 'sometimes|boolean',
         ]);
 
-        $provider = $validated['provider'] ?? 'gemini';
+        $provider = $this->configuredAiCorrectionProvider();
         $examQuestionId = $validated['exam_question_id'] ?? null;
         $examSessionId = $validated['exam_session_id'] ?? null;
         $userId = Auth::id();
         $userName = Auth::user()?->name;
-
-        if (! in_array($provider, ['gemini', 'openrouter', 'lmstudio', 'ollama'])) {
-            return $this->error('Invalid provider. Supported providers are: gemini, openrouter, lmstudio, ollama', 422);
-        }
 
         $query = ExamResultDetail::whereHas('examSession', function ($query) use ($exam) {
             $query->where('exam_id', $exam->id);
@@ -1018,15 +1013,7 @@ final class ExamCorrectionController extends ApiController
         // Create jobs array
         $jobs = [];
         foreach ($resultDetails as $detail) {
-            if ($provider === 'openrouter') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail, $userName, null, $onlyUncorrected);
-            } elseif ($provider === 'lmstudio') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, $userName, null, $onlyUncorrected);
-            } elseif ($provider === 'ollama') {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionOllamaJob($detail, $userName, null, $onlyUncorrected);
-            } else {
-                $jobs[] = new \App\Jobs\CorrectExamQuestionJob($detail, $userName, null);
-            }
+            $jobs[] = $this->makeAiCorrectionJob($provider, $detail, $userName, $onlyUncorrected);
         }
 
         // Create stats record first
@@ -1091,7 +1078,6 @@ final class ExamCorrectionController extends ApiController
         }
 
         $validated = $request->validate([
-            'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
             'model' => 'nullable|string|max:100',
         ]);
 
@@ -1100,7 +1086,7 @@ final class ExamCorrectionController extends ApiController
             [
                 'exam_id' => (string) $exam->id,
                 'question_id' => (string) $examQuestion->id,
-                '--provider' => $validated['provider'] ?? 'gemini',
+                '--provider' => $this->configuredAiCorrectionProvider(),
                 '--model' => $validated['model'] ?? 'phi4-mini',
             ],
             "AI correction jobs for question {$examQuestion->id} have been dispatched."
@@ -1125,7 +1111,6 @@ final class ExamCorrectionController extends ApiController
         }
 
         $validated = $request->validate([
-            'provider' => 'nullable|string|in:gemini,openrouter,lmstudio,ollama',
             'model' => 'nullable|string|max:100',
         ]);
 
@@ -1135,7 +1120,7 @@ final class ExamCorrectionController extends ApiController
                 'exam_id' => (string) $exam->id,
                 'question_id' => (string) $examQuestion->id,
                 'student_id' => (string) $student->id,
-                '--provider' => $validated['provider'] ?? 'gemini',
+                '--provider' => $this->configuredAiCorrectionProvider(),
                 '--model' => $validated['model'] ?? 'phi4-mini',
             ],
             "AI correction job for student {$student->id}, question {$examQuestion->id} has been dispatched."
@@ -1362,12 +1347,9 @@ final class ExamCorrectionController extends ApiController
             abort(404, 'Answer detail not found for this session.');
         }
 
-        $provider = $request->input('provider', 'lmstudio');
-        
-        // We use the existing job but we can call it directly or dispatch sync
-        // For individual check, sync is better to get immediate result
         try {
-            $job = new \App\Jobs\CorrectExamQuestionLMStudioJob($examResultDetail, Auth::user()->name);
+            $provider = $this->configuredAiCorrectionProvider();
+            $job = $this->makeAiCorrectionJob($provider, $examResultDetail, Auth::user()->name, false);
             $job->handle();
             
             $examResultDetail->refresh();
@@ -1400,5 +1382,30 @@ final class ExamCorrectionController extends ApiController
             'command' => $command,
             'output' => $output,
         ], $successMessage);
+    }
+
+    private function configuredAiCorrectionProvider(): string
+    {
+        $provider = config('prism.ai_correction_provider', 'ollama');
+
+        if (! is_string($provider) || ! in_array($provider, ['gemini', 'openrouter', 'lmstudio', 'ollama'], true)) {
+            throw new \LogicException('The configured AI correction provider is invalid.');
+        }
+
+        return $provider;
+    }
+
+    private function makeAiCorrectionJob(
+        string $provider,
+        ExamResultDetail $detail,
+        ?string $userName,
+        bool $onlyUncorrected
+    ): \App\Jobs\CorrectExamQuestionOpenRouterJob|\App\Jobs\CorrectExamQuestionLMStudioJob|\App\Jobs\CorrectExamQuestionOllamaJob|\App\Jobs\CorrectExamQuestionJob {
+        return match ($provider) {
+            'openrouter' => new \App\Jobs\CorrectExamQuestionOpenRouterJob($detail, $userName, null, $onlyUncorrected),
+            'lmstudio' => new \App\Jobs\CorrectExamQuestionLMStudioJob($detail, $userName, null, $onlyUncorrected),
+            'ollama' => new \App\Jobs\CorrectExamQuestionOllamaJob($detail, $userName, null, $onlyUncorrected),
+            'gemini' => new \App\Jobs\CorrectExamQuestionJob($detail, $userName),
+        };
     }
 }

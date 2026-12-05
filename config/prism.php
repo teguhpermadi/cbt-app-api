@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'ai_correction_provider' => env('AI_CORRECTION_PROVIDER', 'ollama'),
+
     'prism_server' => [
         // The middleware that will be applied to the Prism Server routes.
         'middleware' => [],
