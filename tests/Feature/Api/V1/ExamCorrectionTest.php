@@ -9,6 +9,7 @@ use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Prism\Prism\Exceptions\PrismException;
@@ -252,6 +253,25 @@ test('Ollama provider throws for unsuccessful HTTP responses', function () {
         expect($exception->getPrevious())
             ->toBeInstanceOf(\Illuminate\Http\Client\RequestException::class);
     }
+});
+
+test('Ollama sends options as a JSON object when no options are configured', function () {
+    Http::fake([
+        '*' => Http::response(['message' => ['content' => 'ok']], 200),
+    ]);
+
+    Prism::text()
+        ->using('ollama', 'phi4-mini:latest')
+        ->withPrompt('Reply with a short test response.')
+        ->asText();
+
+    Http::assertSent(function (HttpRequest $request): bool {
+        $body = json_decode($request->body());
+
+        return isset($body->options)
+            && $body->options instanceof \stdClass
+            && count(get_object_vars($body->options)) === 0;
+    });
 });
 
 test('teacher can run AI correction by question and by student question', function () {

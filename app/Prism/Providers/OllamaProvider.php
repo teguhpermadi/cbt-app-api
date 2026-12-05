@@ -110,7 +110,7 @@ final class OllamaProvider extends Provider
             )),
             'stream' => false,
             'format' => 'json',
-            'options' => array_filter([
+            'options' => (object) array_filter([
                 'temperature' => $request->temperature(),
                 'top_p' => $request->topP(),
                 'num_predict' => $request->maxTokens(),
@@ -130,7 +130,7 @@ final class OllamaProvider extends Provider
             )),
             'stream' => false,
             'format' => 'json',
-            'options' => array_filter([
+            'options' => (object) array_filter([
                 'temperature' => $request->temperature(),
                 'top_p' => $request->topP(),
                 'num_predict' => $request->maxTokens(),
