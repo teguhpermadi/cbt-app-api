@@ -122,6 +122,12 @@ JSON WAJIB format: {
                 ->withClientOptions(['timeout' => 180])
                 ->asText();
 
+            Log::debug('Ollama Raw Response', [
+                'detail_id' => $detail->id,
+                'model' => $this->model,
+                'text' => $response->text,
+            ]);
+
             $decoded = json_decode($this->cleanJsonResponse($response->text), true);
             if (! is_array($decoded) || ! is_numeric($decoded['score'] ?? null)) {
                 throw new UnexpectedValueException('Ollama returned invalid correction JSON or a missing numeric score.');
