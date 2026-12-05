@@ -224,7 +224,7 @@ JSON WAJIB format: {
                 'exam_session_id' => $session->id,
                 'total_score' => $totalEarnedScore,
                 'score_percent' => $scorePercent,
-                'is_passed' => $scorePercent >= ($session->exam->passing_score ?? 0),
+                'is_passed' => round($scorePercent) >= ($session->exam->passing_score ?? 0),
                 'result_type' => \App\Enums\ExamResultTypeEnum::OFFICIAL,
             ]
         );

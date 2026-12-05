@@ -260,7 +260,7 @@ test('Ollama correction updates pass and fail status from the recalculated score
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $exam = Exam::factory()->create([
         'user_id' => $teacher->id,
-        'passing_score' => 60,
+        'passing_score' => 70,
     ]);
     $question = ExamQuestion::factory()->create([
         'exam_id' => $exam->id,
@@ -268,7 +268,7 @@ test('Ollama correction updates pass and fail status from the recalculated score
         'score_value' => 10,
     ]);
 
-    $answers = collect([8, 2])->map(function (int $score, int $index) use ($exam, $question) {
+    $answers = collect([6.96, 6.93])->map(function (float $score, int $index) use ($exam, $question) {
         $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
         $session = ExamSession::factory()->create([
             'exam_id' => $exam->id,
@@ -293,8 +293,8 @@ test('Ollama correction updates pass and fail status from the recalculated score
 
     Http::fake([
         '*' => Http::sequence()
-            ->push(['message' => ['content' => '{"score":8,"notes":"Good"}']], 200)
-            ->push(['message' => ['content' => '{"score":2,"notes":"Needs work"}']], 200),
+            ->push(['message' => ['content' => '{"score":6.96,"notes":"Good"}']], 200)
+            ->push(['message' => ['content' => '{"score":6.93,"notes":"Needs work"}']], 200),
     ]);
 
     foreach ($answers as [$detail, $score, $studentId]) {
@@ -306,7 +306,9 @@ test('Ollama correction updates pass and fail status from the recalculated score
             ->firstOrFail();
 
         expect($result->total_score)->toBe((float) $score)
-            ->and($result->is_passed)->toBe($score >= 6);
+            ->and($result->score_percent)->toBe(round(($score / 10) * 100, 1))
+            ->and($result->final_score)->toBe(round(($score / 10) * 100))
+            ->and($result->is_passed)->toBe(round(($score / 10) * 100) >= 70);
     }
 });
 
@@ -509,10 +511,10 @@ test('pass and fail stats use the latest score percentage when stored pass flag 
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $exam = Exam::factory()->create([
         'user_id' => $teacher->id,
-        'passing_score' => 60,
+        'passing_score' => 70,
     ]);
 
-    foreach ([[80, false], [40, true]] as [$scorePercent, $stalePassFlag]) {
+    foreach ([[69.6, false], [69.3, true]] as [$scorePercent, $stalePassFlag]) {
         $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
         $session = ExamSession::factory()->create([
             'exam_id' => $exam->id,
