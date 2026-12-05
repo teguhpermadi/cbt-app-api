@@ -628,7 +628,7 @@ final class ExamCorrectionController extends ApiController
                 $examResult->update([
                     'total_score' => $totalScore,
                     'score_percent' => $percent,
-                    'is_passed' => $percent >= $examSession->exam->passing_grade,
+                    'is_passed' => $percent >= $examSession->exam->passing_score,
                 ]);
             }
         });

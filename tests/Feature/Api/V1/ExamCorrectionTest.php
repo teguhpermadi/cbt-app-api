@@ -427,12 +427,16 @@ test('score cannot exceed max score', function () {
 
 test('finish correction recalculates total score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
-    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $exam = Exam::factory()->create([
+        'user_id' => $teacher->id,
+        'passing_score' => 65,
+    ]);
     $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
     $session = ExamSession::factory()->create([
         'exam_id' => $exam->id,
         'user_id' => $student->id,
         'total_score' => 0,
+        'total_max_score' => 20,
         'is_corrected' => false,
     ]);
 
@@ -449,6 +453,12 @@ test('finish correction recalculates total score', function () {
         'exam_question_id' => $q2->id,
         'score_earned' => 8,
     ]);
+    $examResult = ExamResult::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+        'exam_session_id' => $session->id,
+        'is_passed' => false,
+    ]);
 
     $response = $this->actingAs($teacher)
         ->postJson(route('api.v1.exams.correction.finish', [$session->id]));
@@ -456,8 +466,11 @@ test('finish correction recalculates total score', function () {
     $response->assertOk();
 
     $session->refresh();
+    $examResult->refresh();
     expect($session->total_score)->toBe(13.0)
-        ->and($session->is_corrected)->toBeTrue();
+        ->and($session->is_corrected)->toBeTrue()
+        ->and($examResult->score_percent)->toBe(65.0)
+        ->and($examResult->is_passed)->toBeTrue();
 });
 
 test('teacher can fetch list of exam sessions', function () {
