@@ -70,8 +70,11 @@ final class ExamCorrectionController extends ApiController
             ->where('exam_id', $exam->id)
             ->get();
 
-        $passedCount = $sessions->filter(fn ($s) => $s->examResult?->is_passed === true)->count();
-        $failedCount = $sessions->filter(fn ($s) => $s->examResult?->is_passed === false)->count();
+        $passingScore = (float) ($exam->passing_score ?? 0);
+        $passedCount = $sessions->filter(fn ($s) => $s->examResult !== null
+            && (float) $s->examResult->score_percent >= $passingScore)->count();
+        $failedCount = $sessions->filter(fn ($s) => $s->examResult !== null
+            && (float) $s->examResult->score_percent < $passingScore)->count();
         $notGradedCount = $sessions->filter(fn ($s) => $s->examResult === null)->count();
 
         return $this->success([

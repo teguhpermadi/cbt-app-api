@@ -5,6 +5,7 @@ use App\Jobs\CorrectExamQuestionOllamaJob;
 use App\Models\AiCorrectionStat;
 use App\Models\Exam;
 use App\Models\ExamQuestion;
+use App\Models\ExamResult;
 use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
 use App\Models\User;
@@ -255,6 +256,60 @@ test('Ollama provider throws for unsuccessful HTTP responses', function () {
     }
 });
 
+test('Ollama correction updates pass and fail status from the recalculated score', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create([
+        'user_id' => $teacher->id,
+        'passing_score' => 60,
+    ]);
+    $question = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_type' => \App\Enums\QuestionTypeEnum::ESSAY,
+        'score_value' => 10,
+    ]);
+
+    $answers = collect([8, 2])->map(function (int $score, int $index) use ($exam, $question) {
+        $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+        $session = ExamSession::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+        ]);
+        $detail = ExamResultDetail::factory()->create([
+            'exam_session_id' => $session->id,
+            'exam_question_id' => $question->id,
+            'is_correct' => null,
+            'score_earned' => 0,
+        ]);
+
+        ExamResult::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+            'exam_session_id' => $session->id,
+            'is_passed' => $index === 0,
+        ]);
+
+        return [$detail, $score, $student->id];
+    });
+
+    Http::fake([
+        '*' => Http::sequence()
+            ->push(['message' => ['content' => '{"score":8,"notes":"Good"}']], 200)
+            ->push(['message' => ['content' => '{"score":2,"notes":"Needs work"}']], 200),
+    ]);
+
+    foreach ($answers as [$detail, $score, $studentId]) {
+        (new CorrectExamQuestionOllamaJob($detail))->handle();
+
+        $result = ExamResult::query()
+            ->where('exam_id', $exam->id)
+            ->where('user_id', $studentId)
+            ->firstOrFail();
+
+        expect($result->total_score)->toBe((float) $score)
+            ->and($result->is_passed)->toBe($score >= 6);
+    }
+});
+
 test('Ollama sends options as a JSON object when no options are configured', function () {
     Http::fake([
         '*' => Http::response(['message' => ['content' => 'ok']], 200),
@@ -435,4 +490,43 @@ test('teacher can fetch list of exam sessions', function () {
                 ]
             ]
         ]);
+});
+
+test('pass and fail stats use the latest score percentage when stored pass flag is stale', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create([
+        'user_id' => $teacher->id,
+        'passing_score' => 60,
+    ]);
+
+    foreach ([[80, false], [40, true]] as [$scorePercent, $stalePassFlag]) {
+        $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+        $session = ExamSession::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+        ]);
+
+        ExamResult::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+            'exam_session_id' => $session->id,
+            'score_percent' => $scorePercent,
+            'is_passed' => $stalePassFlag,
+        ]);
+    }
+
+    $ungradedStudent = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $ungradedStudent->id,
+    ]);
+
+    $response = $this->actingAs($teacher)
+        ->getJson(route('api.v1.exams.correction.index', [$exam->id]));
+
+    $response->assertOk()
+        ->assertJsonPath('data.pass_fail_stats.total', 3)
+        ->assertJsonPath('data.pass_fail_stats.passed', 1)
+        ->assertJsonPath('data.pass_fail_stats.failed', 1)
+        ->assertJsonPath('data.pass_fail_stats.not_yet_graded', 1);
 });
