@@ -21,6 +21,7 @@ use Prism\Prism\ValueObjects\Messages\ToolResultMessage;
 use Prism\Prism\ValueObjects\Messages\UserMessage;
 use Prism\Prism\ValueObjects\Meta;
 use Prism\Prism\ValueObjects\Usage;
+use UnexpectedValueException;
 
 final class OllamaProvider extends Provider
 {
@@ -47,7 +48,11 @@ final class OllamaProvider extends Provider
         $response = $this->makeRequest($body);
         $data = $response->json();
 
-        $text = data_get($data, 'message.content', '');
+        $text = data_get($data, 'message.content');
+        if (! is_string($text) || trim($text) === '') {
+            throw new UnexpectedValueException('Ollama returned an empty chat response.');
+        }
+
         $usage = $this->buildUsage($data);
         $finishReason = $this->mapFinishReason(data_get($data, 'done_reason', 'stop'));
 
@@ -73,7 +78,11 @@ final class OllamaProvider extends Provider
         $response = $this->makeRequest($body);
         $data = $response->json();
 
-        $text = data_get($data, 'message.content', '');
+        $text = data_get($data, 'message.content');
+        if (! is_string($text) || trim($text) === '') {
+            throw new UnexpectedValueException('Ollama returned an empty chat response.');
+        }
+
         $structured = $this->parseStructuredResponse($text);
         $usage = $this->buildUsage($data);
         $finishReason = $this->mapFinishReason(data_get($data, 'done_reason', 'stop'));
@@ -178,9 +187,7 @@ final class OllamaProvider extends Provider
         }
 
         /** @var Response $response */
-        $response = $http->post($this->baseUrl.'/api/chat', $body);
-
-        return $response;
+        return $http->post($this->baseUrl.'/api/chat', $body)->throw();
     }
 
     protected function parseStructuredResponse(string $text): ?array

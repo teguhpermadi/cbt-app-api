@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Prism\Prism\Facades\Prism;
 use romanzipp\QueueMonitor\Traits\IsMonitored;
 use Throwable;
+use UnexpectedValueException;
 
 final class CorrectExamQuestionOllamaJob implements ShouldQueue
 {
@@ -49,7 +50,7 @@ final class CorrectExamQuestionOllamaJob implements ShouldQueue
 
         $detail = $this->examResultDetail->load(['examQuestion', 'examSession.exam', 'examSession.user']);
 
-        if ($this->onlyUncorrected && $detail->score_earned !== null) {
+        if ($this->onlyUncorrected && $detail->is_correct !== null) {
             Log::info("Ollama Correction skipped for already corrected Detail ID: {$detail->id}");
 
             return;
@@ -83,7 +84,10 @@ final class CorrectExamQuestionOllamaJob implements ShouldQueue
             ]);
             $this->updateSessionTotals($session);
 
-            Log::info("Ollama Correction (Empty Answer) - Student: {$studentName}, Question: ".strip_tags($question->content).", Score: 0/{$question->score_value}");
+            Log::info('Ollama Correction skipped for empty answer', [
+                'detail_id' => $detail->id,
+                'max_score' => $question->score_value,
+            ]);
 
             return;
         }
@@ -118,13 +122,12 @@ JSON WAJIB format: {
                 ->withClientOptions(['timeout' => 180])
                 ->asText();
 
-            Log::debug('Ollama Raw Response', [
-                'detail_id' => $detail->id,
-                'text' => $response->text,
-            ]);
-
             $decoded = json_decode($this->cleanJsonResponse($response->text), true);
-            $aiScore = $decoded['score'] ?? 0;
+            if (! is_array($decoded) || ! is_numeric($decoded['score'] ?? null)) {
+                throw new UnexpectedValueException('Ollama returned invalid correction JSON or a missing numeric score.');
+            }
+
+            $aiScore = (float) $decoded['score'];
             $aiNotes = $decoded['notes'] ?? 'Koreksi AI selesai.';
             $cheatProb = $decoded['cheat_probability'] ?? 0;
             $aiAnalysis = $decoded['ai_analysis'] ?? '';
@@ -142,7 +145,7 @@ JSON WAJIB format: {
                 $aiScore = 0;
             }
 
-            DB::transaction(function () use ($detail, $aiScore, $aiNotes, $session, $studentName, $question) {
+            DB::transaction(function () use ($detail, $aiScore, $aiNotes, $session, $question) {
                 try {
                     Log::debug("Transaction Start - Detail ID: {$detail->id}, Session ID: {$session->id}");
 
@@ -156,9 +159,8 @@ JSON WAJIB format: {
                     $this->updateSessionTotals($session);
 
                     Log::info('Ollama Correction Success', [
-                        'student_name' => $studentName,
+                        'detail_id' => $detail->id,
                         'model' => $this->model,
-                        'question' => strip_tags($question->content),
                         'earned_score' => $aiScore,
                     ]);
                 } catch (Throwable $transactionError) {

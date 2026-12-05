@@ -1,17 +1,20 @@
 <?php
 
+use App\Enums\UserTypeEnum;
+use App\Jobs\CorrectExamQuestionOllamaJob;
+use App\Models\AiCorrectionStat;
 use App\Models\Exam;
 use App\Models\ExamQuestion;
-use App\Models\AiCorrectionStat;
 use App\Models\ExamResultDetail;
 use App\Models\ExamSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Prism\Prism\Exceptions\PrismException;
+use Prism\Prism\Facades\Prism;
 
 uses(RefreshDatabase::class);
-
-use App\Enums\UserTypeEnum;
 
 test('teacher can fetch exam session details for correction', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
@@ -144,11 +147,13 @@ test('AI correction can include already corrected answers when requested', funct
         'exam_session_id' => $session->id,
         'exam_question_id' => $question->id,
         'is_correct' => true,
+        'score_earned' => 8,
     ]);
     ExamResultDetail::factory()->create([
         'exam_session_id' => $secondSession->id,
         'exam_question_id' => $question->id,
         'is_correct' => null,
+        'score_earned' => 0,
     ]);
 
     $onlyUncorrectedResponse = $this->actingAs($teacher)
@@ -194,7 +199,59 @@ test('AI correction provider is selected by backend configuration', function () 
 
     $response->assertOk()->assertJsonPath('data.total_jobs', 1);
     expect(AiCorrectionStat::query()->latest('id')->value('provider'))->toBe('ollama');
-    Bus::assertBatched(fn ($batch) => $batch->jobs[0] instanceof \App\Jobs\CorrectExamQuestionOllamaJob);
+    Bus::assertBatched(fn ($batch) => $batch->jobs[0] instanceof CorrectExamQuestionOllamaJob);
+});
+
+test('Ollama correction fails instead of assigning zero for empty or invalid responses', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $question = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_type' => \App\Enums\QuestionTypeEnum::ESSAY,
+    ]);
+    $detail = ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $question->id,
+        'is_correct' => null,
+        'score_earned' => 0,
+    ]);
+
+    Http::fake([
+        '*' => Http::sequence()
+            ->push(['message' => ['content' => '']], 200)
+            ->push(['message' => ['content' => 'not JSON']], 200),
+    ]);
+
+    foreach ([1, 2] as $_) {
+        expect(fn () => (new CorrectExamQuestionOllamaJob($detail))->handle())
+            ->toThrow(\UnexpectedValueException::class);
+
+        expect($detail->fresh()->score_earned)->toBe(0.0)
+            ->and($detail->fresh()->is_correct)->toBeNull();
+    }
+});
+
+test('Ollama provider throws for unsuccessful HTTP responses', function () {
+    Http::fake([
+        '*' => Http::response(['error' => 'Model unavailable'], 503),
+    ]);
+
+    try {
+        Prism::text()
+            ->using('ollama', 'phi4-mini:latest')
+            ->withPrompt('Reply with a short test response.')
+            ->asText();
+
+        test()->fail('An unsuccessful Ollama HTTP response should throw.');
+    } catch (PrismException $exception) {
+        expect($exception->getPrevious())
+            ->toBeInstanceOf(\Illuminate\Http\Client\RequestException::class);
+    }
 });
 
 test('teacher can run AI correction by question and by student question', function () {

@@ -49,7 +49,7 @@ final class CorrectExamQuestionLMStudioJob implements ShouldQueue
 
         $detail = $this->examResultDetail->load(['examQuestion', 'examSession.exam', 'examSession.user']);
 
-        if ($this->onlyUncorrected && $detail->score_earned !== null) {
+        if ($this->onlyUncorrected && $detail->is_correct !== null) {
             Log::info("LM Studio Correction skipped for already corrected Detail ID: {$detail->id}");
 
             return;

@@ -970,7 +970,7 @@ final class ExamCorrectionController extends ApiController
 
         $onlyUncorrected = (bool) ($validated['only_uncorrected'] ?? false);
         if ($onlyUncorrected) {
-            $query->whereNull('score_earned');
+            $query->whereNull('is_correct');
         }
 
         $resultDetails = $query->get();

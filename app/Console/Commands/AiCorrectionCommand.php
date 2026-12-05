@@ -96,7 +96,7 @@ final class AiCorrectionCommand extends Command
                 QuestionTypeEnum::JAVANESE_RESPONSE->value,
             ]);
         })->when($onlyUncorrected, function ($query) {
-            $query->whereNull('score_earned');
+            $query->whereNull('is_correct');
         })->get();
 
         if ($resultDetails->isEmpty()) {
