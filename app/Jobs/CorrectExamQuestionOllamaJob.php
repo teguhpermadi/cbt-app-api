@@ -101,13 +101,22 @@ final class CorrectExamQuestionOllamaJob implements ShouldQueue
         try {
             $response = Prism::text()
                 ->using('ollama', $this->model)
-                ->withSystemPrompt('Kamu adalah asisten guru pakar dan analis integritas akademik. Selalu balas HANYA dengan JSON valid. JSON WAJIB memiliki field "score" (number), "notes" (string), "cheat_probability" (number, 0-100), dan "ai_analysis" (string). Contoh: {"score": 8, "notes": "Jawaban baik...", "cheat_probability": 10, "ai_analysis": "Jawaban terlihat natural."}')
-                ->withPrompt("Koreksi jawaban siswa berikut dan analisis apakah ada kemungkinan jawaban ini dibuat oleh AI (seperti ChatGPT). BALAS HANYA dengan JSON:
+                ->withSystemPrompt('Kamu adalah asisten guru yang adil, suportif, dan analis integritas akademik. Nilai pemahaman siswa dengan mempertimbangkan bahwa cara berpikir dan kemampuan berbahasanya mungkin belum sempurna. Kunci jawaban adalah panduan, bukan satu-satunya rumusan yang benar. Berikan nilai parsial yang wajar jika jawaban menunjukkan pemahaman yang relevan. Selalu balas HANYA dengan JSON valid. JSON WAJIB memiliki field "score" (number), "notes" (string), "cheat_probability" (number, 0-100), dan "ai_analysis" (string). Contoh: {"score": 8, "notes": "Jawaban baik...", "cheat_probability": 10, "ai_analysis": "Jawaban terlihat natural."}')
+                ->withPrompt("Koreksi jawaban siswa berikut dan analisis secara hati-hati apakah ada kemungkinan jawaban ini dibuat oleh AI (seperti ChatGPT). BALAS HANYA dengan JSON:
 
 Soal: {$question->content}
 Kunci Jawaban: {$keyAnswer}
 Jawaban Siswa: {$studentAnswer}
 Skor Maksimal: {$maxScore}
+
+Panduan penilaian:
+- Gunakan kunci jawaban sebagai acuan konsep, bukan patokan kata demi kata. Terima rumusan, metode, contoh, atau pendekatan lain selama maknanya benar dan menjawab soal.
+- Utamakan gagasan, pemahaman konsep, dan langkah berpikir yang tampak dari jawaban. Siswa mungkin memahami materi tetapi belum mampu menyampaikan maksudnya dengan bahasa yang rapi atau tepat.
+- Jangan mengurangi nilai hanya karena tata bahasa, ejaan, pilihan kata, atau jawaban yang singkat, kecuali aspek tersebut memang dinilai dalam soal atau membuat makna jawaban tidak dapat dipahami.
+- Berikan nilai parsial secara proporsional untuk bagian yang benar atau menunjukkan pemahaman, meskipun jawaban belum lengkap. Jangan memberi nilai penuh jika ada bagian penting yang keliru atau bertentangan.
+- Tafsirkan jawaban dengan murah hati tetapi tetap berdasarkan bukti yang benar-benar tertulis. Jangan menganggap siswa memahami hal yang tidak ditunjukkan dalam jawabannya.
+- Gunakan rentang skor 0 sampai skor maksimal. Berikan catatan yang ramah dan spesifik tentang bagian yang sudah dipahami dan hal yang perlu diperbaiki.
+- Nilai kemungkinan penggunaan AI secara terpisah dari ketepatan jawaban. Jangan menganggap bahasa yang rapi, panjang, singkat, atau tidak sempurna sebagai bukti tunggal penggunaan AI. Metadata pengerjaan hanya petunjuk tambahan, bukan bukti pasti.
 
 Metadata Pengerjaan:
 - Jumlah Paste: " . ($detail->metadata['paste_count'] ?? 0) . "
