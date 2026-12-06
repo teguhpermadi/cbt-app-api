@@ -58,6 +58,44 @@ test('teacher can fetch exam session details for correction', function () {
         ]);
 });
 
+test('correction answers use scheduled question numbers and order instead of randomized session numbers', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+
+    $scheduledFirstQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_number' => 1,
+    ]);
+    $scheduledSecondQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'question_number' => 2,
+    ]);
+
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $scheduledFirstQuestion->id,
+        'question_number' => 2,
+    ]);
+    ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $scheduledSecondQuestion->id,
+        'question_number' => 1,
+    ]);
+
+    $this->actingAs($teacher)
+        ->getJson(route('api.v1.exams.correction.show', [$exam->id, $session->id]))
+        ->assertOk()
+        ->assertJsonPath('data.answers.0.exam_question_number', 1)
+        ->assertJsonPath('data.answers.0.question_number', 2)
+        ->assertJsonPath('data.answers.1.exam_question_number', 2)
+        ->assertJsonPath('data.answers.1.question_number', 1);
+});
+
 test('correction answers expose per-question integrity', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $exam = Exam::factory()->create(['user_id' => $teacher->id]);

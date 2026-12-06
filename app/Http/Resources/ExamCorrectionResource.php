@@ -19,6 +19,7 @@ class ExamCorrectionResource extends JsonResource
             'exam_session_id' => $this->exam_session_id,
             'exam_question_id' => $this->exam_question_id,
             'question_number' => $this->question_number,
+            'exam_question_number' => $this->examQuestion->question_number,
             'question_type' => $this->examQuestion->question_type,
             'question_content' => $this->examQuestion->content,
             'student_answer' => $this->student_answer,
