@@ -22,7 +22,7 @@ class ExamSession extends Model
         'is_corrected',        // Status koreksi (untuk soal Essay)
         'start_time',          // Waktu mulai pengerjaan
         'finish_time',         // Waktu selesai pengerjaan
-        'duration_taken',      // Durasi pengerjaan dalam menit
+        'duration_taken',      // Durasi pengerjaan dalam detik
         'ip_address',
         'extra_time',
     ];

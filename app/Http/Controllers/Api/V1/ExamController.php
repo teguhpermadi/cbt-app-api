@@ -562,9 +562,15 @@ final class ExamController extends ApiController
             // Ini untuk mencegah websocket mengirim nilai 0 saat tombol disubmit
             $tempScore = $session->examResultDetails()->sum('score_earned');
 
+            $finishedAt = now();
+            $durationTaken = $session->start_time
+                ? max(0, (int) $session->start_time->diffInSeconds($finishedAt, false))
+                : null;
+
             $session->update([
                 'is_finished' => true,
-                'finish_time' => now(),
+                'finish_time' => $finishedAt,
+                'duration_taken' => $durationTaken,
                 'total_score' => $tempScore, // Temporary, will be recalculated by Job
             ]);
 

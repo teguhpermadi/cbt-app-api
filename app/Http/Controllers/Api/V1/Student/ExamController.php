@@ -620,12 +620,15 @@ final class ExamController extends ApiController
             $tempScore = $session->examResultDetails()->sum('score_earned');
 
             // 1. Update Session Status
+            $finishedAt = now();
+            $durationTaken = $session->start_time
+                ? max(0, (int) $session->start_time->diffInSeconds($finishedAt, false))
+                : null;
+
             $session->update([
-                'finish_time' => now(),
+                'finish_time' => $finishedAt,
                 'is_finished' => true,
-                'duration_taken' => $session->start_time
-                    ? abs(now()->diffInSeconds($session->start_time))
-                    : null,
+                'duration_taken' => $durationTaken,
                 'total_score' => $tempScore, // Temporary, will be recalculated by Job
             ]);
 

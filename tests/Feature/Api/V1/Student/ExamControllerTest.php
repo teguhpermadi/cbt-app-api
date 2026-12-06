@@ -336,6 +336,7 @@ class ExamControllerTest extends TestCase
         $this->actingAs($student, 'sanctum')->postJson(route('api.v1.student.exams.start', $exam->id));
         $session = ExamSession::first();
         $detail = ExamResultDetail::first();
+        $this->travelTo($session->start_time->copy()->addSeconds(125));
 
         // Answer Correctly
         $detail->update([
@@ -348,7 +349,8 @@ class ExamControllerTest extends TestCase
         $response = $this->actingAs($student, 'sanctum')
             ->postJson(route('api.v1.student.exams.finish', $exam->id));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJsonPath('data.session.duration_taken', 125);
 
         // Check Job Dispatched
         \Illuminate\Support\Facades\Bus::assertDispatched(\App\Jobs\CalculateExamScoreJob::class);
@@ -362,6 +364,7 @@ class ExamControllerTest extends TestCase
             'id' => $session->id,
             'is_finished' => true,
             'total_score' => 100,
+            'duration_taken' => 125,
         ]);
 
         // Check Exam Result Created

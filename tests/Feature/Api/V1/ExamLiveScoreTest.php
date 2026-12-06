@@ -251,7 +251,9 @@ describe('Exam Live Score & Monitoring', function () {
             'exam_id' => $exam->id,
             'user_id' => $student->id,
             'is_finished' => false,
+            'start_time' => now(),
         ]);
+        $this->travelTo($session->start_time->copy()->addSeconds(125));
 
         // Act
         $response = $this->postJson(route('api.v1.exams.force-finish', $exam), [
@@ -263,6 +265,7 @@ describe('Exam Live Score & Monitoring', function () {
         $this->assertDatabaseHas('exam_sessions', [
             'id' => $session->id,
             'is_finished' => true,
+            'duration_taken' => 125,
         ]);
     });
 });
