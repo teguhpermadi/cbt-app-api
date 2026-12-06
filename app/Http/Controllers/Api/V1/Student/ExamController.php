@@ -785,6 +785,7 @@ final class ExamController extends ApiController
     {
         $user = Auth::user();
         $perPage = $request->integer('per_page', 15);
+        $search = trim((string) $request->input('search', ''));
 
         $results = ExamResult::query()
             ->whereHas('exam') // Only include results for exams that are not deleted
@@ -795,6 +796,14 @@ final class ExamController extends ApiController
                 'officialSession',
             ])
             ->where('user_id', $user->id)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->whereHas('exam', function ($examQuery) use ($search) {
+                    $examQuery->where('title', 'like', "%{$search}%")
+                        ->orWhereHas('subject', function ($subjectQuery) use ($search) {
+                            $subjectQuery->where('name', 'like', "%{$search}%");
+                        });
+                });
+            })
             ->latest()
             ->paginate($perPage);
 
