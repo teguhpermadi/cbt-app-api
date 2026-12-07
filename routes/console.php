@@ -18,3 +18,4 @@ Artisan::command('convert:mojibake {--dry-run}', function () {
 })->describe('Convert mojibake text to proper utf-8 and wrap Arabic/Javanese runs with tags');
 
 Schedule::command('cleanup:old-records')->dailyAt('02:00');
+Schedule::command('activitylog:clean --force')->dailyAt('02:00');
