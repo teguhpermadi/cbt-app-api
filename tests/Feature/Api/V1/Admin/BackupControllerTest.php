@@ -66,6 +66,40 @@ final class BackupControllerTest extends TestCase
         $this->assertSame(10.0, (float) $backupSession->fresh()->total_score);
     }
 
+    public function test_restore_preserves_an_unfinished_exam_session(): void
+    {
+        $exam = Exam::factory()->create();
+        $student = User::factory()->student()->create();
+        $question = $this->createQuestion($exam);
+        $session = ExamSession::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+            'is_finished' => false,
+            'total_score' => 0,
+        ]);
+        $detail = ExamResultDetail::factory()->create([
+            'exam_session_id' => $session->id,
+            'exam_question_id' => $question->id,
+            'question_number' => 1,
+            'student_answer' => null,
+            'score_earned' => 0,
+        ]);
+
+        $response = $this->restoreBackup([
+            'examId' => $exam->id,
+            'examSessionId' => $session->id,
+            'studentId' => $student->id,
+            'questions' => [$this->backupQuestion($detail->id)],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.examSessionId', $session->id)
+            ->assertJsonPath('data.restoredCount', 1);
+
+        $this->assertSame('A', $detail->fresh()->student_answer);
+        $this->assertFalse($session->fresh()->is_finished);
+    }
+
     public function test_restore_uses_question_position_only_when_type_and_content_match(): void
     {
         $exam = Exam::factory()->create();

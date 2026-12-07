@@ -701,12 +701,11 @@ final class ExamController extends ApiController
             ->whereKey($data['examSessionId'])
             ->where('exam_id', $data['examId'])
             ->where('user_id', $user->id)
-            ->where('is_finished', true)
             ->with(['exam', 'examResultDetails.examQuestion'])
             ->first();
 
         if (! $session) {
-            return $this->notFound('Completed exam session not found for this student.');
+            return $this->notFound('Exam session not found for this student.');
         }
 
         $detailsById = $session->examResultDetails->keyBy(
@@ -771,7 +770,9 @@ final class ExamController extends ApiController
             return count($resolvedQuestions);
         });
 
-        \App\Jobs\CalculateExamScoreJob::dispatch($session->fresh());
+        if ($session->is_finished) {
+            \App\Jobs\CalculateExamScoreJob::dispatch($session->fresh());
+        }
 
         return $this->success([
             'examSessionId' => $session->id,

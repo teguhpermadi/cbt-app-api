@@ -69,6 +69,57 @@ final class RestoreExamAnswersTest extends TestCase
         Bus::assertDispatched(\App\Jobs\CalculateExamScoreJob::class);
     }
 
+    public function test_student_can_restore_answers_before_finishing_the_exam(): void
+    {
+        Bus::fake();
+
+        $student = User::factory()->student()->create();
+        $exam = Exam::factory()->create();
+        $question = ExamQuestion::factory()->create([
+            'exam_id' => $exam->id,
+            'question_type' => QuestionTypeEnum::MULTIPLE_CHOICE,
+            'key_answer' => ['answer' => 'A'],
+            'score_value' => 10,
+        ]);
+        $session = ExamSession::factory()->create([
+            'exam_id' => $exam->id,
+            'user_id' => $student->id,
+            'is_finished' => false,
+            'total_score' => 0,
+        ]);
+        $detail = ExamResultDetail::factory()->create([
+            'exam_session_id' => $session->id,
+            'exam_question_id' => $question->id,
+            'student_answer' => null,
+            'score_earned' => 0,
+        ]);
+
+        $response = $this->actingAs($student, 'sanctum')->post(
+            route('api.v1.student.exams.restore-answers'),
+            ['file' => $this->backupFile([
+                'examId' => $exam->id,
+                'examSessionId' => $session->id,
+                'studentId' => $student->id,
+                'questions' => [[
+                    'questionId' => $detail->id,
+                    'examQuestionId' => $question->id,
+                    'studentAnswer' => 'A',
+                    'isFlagged' => false,
+                ]],
+            ])]
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('data.examSessionId', $session->id)
+            ->assertJsonPath('data.restoredCount', 1)
+            ->assertJsonPath('data.newTotalScore', 10);
+
+        $this->assertSame('A', $detail->fresh()->student_answer);
+        $this->assertSame(10.0, (float) $session->fresh()->total_score);
+        $this->assertFalse($session->fresh()->is_finished);
+        Bus::assertNotDispatched(\App\Jobs\CalculateExamScoreJob::class);
+    }
+
     public function test_student_cannot_restore_another_students_backup_or_session(): void
     {
         $student = User::factory()->student()->create();
