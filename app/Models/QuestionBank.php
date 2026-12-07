@@ -46,6 +46,11 @@ final class QuestionBank extends Model
         return $this->hasMany(QuestionBankReviewer::class);
     }
 
+    public function blueprintTagRuns(): HasMany
+    {
+        return $this->hasMany(BlueprintTagRun::class);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

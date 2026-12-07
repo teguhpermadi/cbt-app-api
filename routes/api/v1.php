@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\ActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\BackupController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BlueprintTagController;
 use App\Http\Controllers\Api\V1\ClassroomController;
 use App\Http\Controllers\Api\V1\CurriculumController;
 use App\Http\Controllers\Api\V1\ExamController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\Learning\LearningLessonController;
 use App\Http\Controllers\Api\V1\Learning\LearningPathController;
 use App\Http\Controllers\Api\V1\Learning\LearningUnitController;
 use App\Http\Controllers\Api\V1\MathQuestionController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OptionController;
 use App\Http\Controllers\Api\V1\QuestionBankController;
 use App\Http\Controllers\Api\V1\QuestionBankReviewerController;
@@ -44,6 +46,8 @@ Route::middleware('throttle:10,1')->group(function (): void {
 Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function (): void {
     Route::post('logout', [AuthController::class, 'logout'])->name('api.v1.logout');
     Route::get('me', [AuthController::class, 'me'])->name('api.v1.me');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('api.v1.notifications.index');
+    Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])->name('api.v1.notifications.read');
 
     // Teachers
     Route::prefix('teachers')->group(function () {
@@ -181,6 +185,8 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
     Route::prefix('question-banks')->group(function () {
         Route::get('mine', [QuestionBankController::class, 'mine'])->name('api.v1.question-banks.mine');
         Route::get('public', [QuestionBankController::class, 'public'])->name('api.v1.question-banks.public');
+        Route::get('{questionBank}/blueprint-tags/latest', [BlueprintTagController::class, 'latest'])->name('api.v1.question-banks.blueprint-tags.latest');
+        Route::post('{questionBank}/blueprint-tags', [BlueprintTagController::class, 'store'])->name('api.v1.question-banks.blueprint-tags.store');
         Route::get('{questionBank}/export', [QuestionBankController::class, 'export'])->name('api.v1.question-banks.export');
         Route::post('{questionBank}/import', [QuestionBankController::class, 'import'])->name('api.v1.question-banks.import');
         Route::get('{questionBank}/suggestions', [QuestionBankController::class, 'suggestions'])->name('api.v1.question-banks.suggestions');
@@ -190,6 +196,10 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
         Route::get('assets/backup', [QuestionBankController::class, 'backupAssets'])->name('api.v1.question-banks.assets.backup');
         Route::post('assets/restore', [QuestionBankController::class, 'restoreAssets'])->name('api.v1.question-banks.assets.restore');
     });
+    Route::get('blueprint-tag-runs/{runId}', [BlueprintTagController::class, 'show'])->name('api.v1.blueprint-tag-runs.show');
+    Route::post('blueprint-tag-runs/{runId}/analyze', [BlueprintTagController::class, 'analyze'])->name('api.v1.blueprint-tag-runs.analyze');
+    Route::put('blueprint-tag-runs/{runId}/review', [BlueprintTagController::class, 'review'])->name('api.v1.blueprint-tag-runs.review');
+    Route::post('blueprint-tag-runs/{runId}/apply', [BlueprintTagController::class, 'apply'])->name('api.v1.blueprint-tag-runs.apply');
     Route::apiResource('question-banks', QuestionBankController::class)->names('api.v1.question-banks');
 
     // Question Suggestions
