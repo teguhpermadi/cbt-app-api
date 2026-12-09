@@ -201,6 +201,8 @@ final class ExamCorrectionController extends ApiController
             if ($validated['marking_status'] === 'full') {
                 $scoreEarned = $maxScore;
                 $isCorrect = true;
+            } elseif ($validated['marking_status'] === 'partial') {
+                $isCorrect = true;
             } elseif ($validated['marking_status'] === 'no') {
                 $scoreEarned = 0;
                 $isCorrect = false;
@@ -214,7 +216,7 @@ final class ExamCorrectionController extends ApiController
         $examResultDetail->update([
             'score_earned' => $scoreEarned,
             'correction_notes' => $validated['correction_notes'] ?? $examResultDetail->correction_notes,
-            'is_correct' => $isCorrect ?? ($scoreEarned === $maxScore),
+            'is_correct' => $isCorrect ?? (is_numeric($scoreEarned) && (float) $scoreEarned === (float) $maxScore),
         ]);
 
         // Sync progress
@@ -519,6 +521,8 @@ final class ExamCorrectionController extends ApiController
                     if ($updateData['marking_status'] === 'full') {
                         $scoreEarned = $maxScore;
                         $isCorrect = true;
+                    } elseif ($updateData['marking_status'] === 'partial') {
+                        $isCorrect = true;
                     } elseif ($updateData['marking_status'] === 'no') {
                         $scoreEarned = 0;
                         $isCorrect = false;
@@ -528,7 +532,7 @@ final class ExamCorrectionController extends ApiController
                 $detail->update([
                     'score_earned' => min($scoreEarned, $maxScore),
                     'correction_notes' => $updateData['correction_notes'] ?? $detail->correction_notes,
-                    'is_correct' => $isCorrect ?? ($scoreEarned === $maxScore),
+                    'is_correct' => $isCorrect ?? (is_numeric($scoreEarned) && (float) $scoreEarned === (float) $maxScore),
                 ]);
 
                 // Sync progress for this question

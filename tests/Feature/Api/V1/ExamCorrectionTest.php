@@ -439,6 +439,90 @@ test('teacher can update student answer score', function () {
         ->and($detail->correction_notes)->toBe('Good effort');
 });
 
+test('full and partial correction marks set is_correct for individual and bulk updates', function () {
+    $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
+    $exam = Exam::factory()->create(['user_id' => $teacher->id]);
+    $student = User::factory()->create(['user_type' => UserTypeEnum::STUDENT]);
+    $session = ExamSession::factory()->create([
+        'exam_id' => $exam->id,
+        'user_id' => $student->id,
+    ]);
+    $individualPartialQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'score_value' => 10,
+    ]);
+    $individualFullQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'score_value' => 10,
+    ]);
+    $bulkPartialQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'score_value' => 10,
+    ]);
+    $bulkFullQuestion = ExamQuestion::factory()->create([
+        'exam_id' => $exam->id,
+        'score_value' => 10,
+    ]);
+    $individualPartial = ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $individualPartialQuestion->id,
+        'score_earned' => 0,
+    ]);
+    $individualFull = ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $individualFullQuestion->id,
+        'score_earned' => 0,
+    ]);
+    $bulkPartial = ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $bulkPartialQuestion->id,
+        'score_earned' => 0,
+    ]);
+    $bulkFull = ExamResultDetail::factory()->create([
+        'exam_session_id' => $session->id,
+        'exam_question_id' => $bulkFullQuestion->id,
+        'score_earned' => 0,
+    ]);
+
+    $this->actingAs($teacher)
+        ->putJson(route('api.v1.exams.correction.update', [$session->id, $individualPartial->id]), [
+            'marking_status' => 'partial',
+            'score_earned' => 5,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.is_correct', true)
+        ->assertJsonPath('data.score_earned', 5);
+
+    $this->actingAs($teacher)
+        ->putJson(route('api.v1.exams.correction.update', [$session->id, $individualFull->id]), [
+            'marking_status' => 'full',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.is_correct', true)
+        ->assertJsonPath('data.score_earned', 10);
+
+    $this->actingAs($teacher)
+        ->postJson(route('api.v1.exams.correction.bulk-update', $exam->id), [
+            'updates' => [
+                [
+                    'id' => $bulkPartial->id,
+                    'marking_status' => 'partial',
+                    'score_earned' => 5,
+                ],
+                [
+                    'id' => $bulkFull->id,
+                    'marking_status' => 'full',
+                ],
+            ],
+        ])
+        ->assertOk();
+
+    expect($bulkPartial->fresh()->is_correct)->toBeTrue()
+        ->and($bulkPartial->fresh()->score_earned)->toBe(5.0)
+        ->and($bulkFull->fresh()->is_correct)->toBeTrue()
+        ->and($bulkFull->fresh()->score_earned)->toBe(10.0);
+});
+
 test('score cannot exceed max score', function () {
     $teacher = User::factory()->create(['user_type' => UserTypeEnum::TEACHER]);
     $exam = Exam::factory()->create(['user_id' => $teacher->id]);
